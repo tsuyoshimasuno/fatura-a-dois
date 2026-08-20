@@ -76,8 +76,9 @@ development_status:
   5-2-projecao-de-parcelas-futuras: done
   5-3-comprometimento-do-limite-mensal: done
   epic-5-retrospective: optional
-  epic-6: done
+  epic-6: in-progress
   6-1-repasse-e-desfazer-repasse-de-lancamento: done
+  6-2-divisao-parcial-de-lancamento: backlog
   epic-6-retrospective: optional
   epic-7: done
   7-1-suite-de-qa-automatizada-playwright-baseline: done

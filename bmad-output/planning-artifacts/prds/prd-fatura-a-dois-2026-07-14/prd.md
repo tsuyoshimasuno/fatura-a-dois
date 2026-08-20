@@ -2,7 +2,7 @@
 title: Fatura a Dois
 status: final
 created: 2026-07-14
-updated: 2026-07-21
+updated: 2026-08-20
 ---
 
 # PRD: Fatura a Dois
@@ -207,23 +207,24 @@ O sistema mostra, por mês futuro, quanto do limite mensal já está comprometid
 
 **Notas:** "Limite mensal comprometido" refere-se ao valor da fatura projetada daquele mês, não ao limite de crédito total do cartão — confirmado com o casal.
 
-### 4.6 Repasse de Responsabilidade Financeira entre o Casal
+### 4.6 Repasse e Divisão de Responsabilidade Financeira entre o Casal
 
-**Descrição:** *(adicionado 2026-07-21, avaliação PM+tech-lead+UX)* Um gasto que caiu no cartão de uma pessoa pode, mesmo assim, ser de responsabilidade financeira da outra — qualquer um dos dois pode marcar um lançamento específico como "repassado" para o parceiro. A autoria (quem efetivamente fez a compra, titular do cartão) permanece sempre visível; o que muda é para quem o valor conta nos totais e listas de gasto (FR-11).
+**Descrição:** *(adicionado 2026-07-21, avaliação PM+tech-lead+UX; generalizado para valor parcial em 2026-08-20, nova avaliação PM+tech-lead+UX + confirmação explícita do usuário)* Um gasto que caiu no cartão de uma pessoa pode, mesmo assim, ser de responsabilidade financeira da outra — no total (repasse) ou em parte (divisão), à escolha de quem registra. A autoria (quem efetivamente fez a compra, titular do cartão) permanece sempre visível; o que muda é quanto do valor conta nos totais e listas de gasto de cada pessoa (FR-11). Repasse total é o caso particular de uma divisão em que o valor atribuído ao parceiro é igual ao valor total do lançamento — um mecanismo só, não dois caminhos paralelos.
 
-#### FR-14: Repasse de responsabilidade financeira de lançamento
+#### FR-14: Repasse e divisão de responsabilidade financeira de lançamento
 
-Qualquer um dos dois pode marcar um lançamento (com titular já mapeado, FR-6) como repassado para o parceiro; o valor passa a contar no total e na lista de gastos do parceiro, não mais na de quem fez a compra, mas a informação de quem efetivamente gastou nunca é ocultada. A ação é reversível a qualquer momento.
+Qualquer um dos dois pode atribuir a um lançamento (com titular já mapeado, FR-6) um valor específico de responsabilidade do parceiro — do valor total (repasse completo) até uma fração dele (divisão parcial). O valor atribuído passa a contar no total e na lista de gastos do parceiro; o restante (se houver) continua contando para quem fez a compra. A informação de quem efetivamente gastou nunca é ocultada, e quem recebe a atribuição vê tanto o valor total original do lançamento quanto o valor especificamente atribuído a ela. A ação é reversível/editável a qualquer momento, por qualquer um dos dois.
 
 **Consequências (testáveis):**
-- Um lançamento repassado deixa de contar no total/detalhamento por categoria de quem fez a compra (FR-11) e passa a contar no de quem recebeu o repasse — em ambos os casos, quem foi o titular do cartão continua visível junto ao lançamento, distinto do indicador de repasse.
-- Só é possível repassar um lançamento com titular já mapeado (FR-6); um lançamento em "pendente de revisão" por titular desconhecido não pode ser repassado.
-- Repassar e desfazer o repasse são ações simétricas e reversíveis a qualquer momento, sem limite de quantas vezes — desfazer devolve o lançamento à conta de quem originalmente fez a compra.
-- Um lançamento identificado como parcela (FR-9) que é repassado propaga o repasse automaticamente às parcelas futuras já projetadas da mesma compra (FR-12) e ao comprometimento de limite mensal (FR-13) — o casal não precisa repetir o repasse mês a mês, parcela a parcela.
-- Um repasse feito manualmente não é perdido quando a mesma competência é reenviada (FR-5) e o lançamento corresponde pela chave de delta — mesma garantia já dada para categoria corrigida manualmente.
-- Existe um registro mínimo de quem repassou e quando, mesmo sem uma tela de histórico dedicada — o suficiente para investigar uma divergência encontrada meses depois.
+- Um lançamento com divisão registrada passa a contribuir simultaneamente para o total/detalhamento por categoria (FR-11) de até duas pessoas: quem fez a compra (pela parte não atribuída) e quem recebeu a atribuição (pela parte atribuída) — em ambos os casos, quem foi o titular do cartão continua visível junto ao lançamento, distinto do indicador de divisão/repasse.
+- Só é possível dividir/repassar um lançamento com titular já mapeado (FR-6); um lançamento em "pendente de revisão" por titular desconhecido não pode ser dividido.
+- O valor atribuído ao parceiro nunca excede o valor total do lançamento.
+- Dividir/repassar e desfazer/editar são ações simétricas e reversíveis a qualquer momento, sem limite de quantas vezes, por qualquer um dos dois — desfazer devolve o lançamento integralmente à conta de quem originalmente fez a compra.
+- Um lançamento identificado como parcela (FR-9) que recebe uma divisão propaga o mesmo valor em reais (não uma proporção) automaticamente às parcelas futuras já projetadas da mesma compra (FR-12) e ao comprometimento de limite mensal (FR-13) — o casal não precisa repetir a divisão mês a mês, parcela a parcela.
+- Uma divisão feita manualmente não é perdida quando a mesma competência é reenviada (FR-5) e o lançamento corresponde pela chave de delta — mesma garantia já dada para categoria corrigida manualmente; se o reenvio reduzir o valor total do lançamento abaixo do valor já atribuído, o valor atribuído é ajustado para nunca exceder o novo total.
+- Existe um registro mínimo de quem fez a última ação e quando, mesmo sem uma tela de histórico dedicada — o suficiente para investigar uma divergência encontrada meses depois.
 
-**Notas:** avaliação conjunta PM+tech-lead+UX (2026-07-21) tratou isso como capacidade nova (mutação de dado, não refinamento de visualização), distinta de FR-11 — ver `epics.md` Epic 6.
+**Notas:** avaliação conjunta PM+tech-lead+UX (2026-07-21) tratou o repasse total como capacidade nova (mutação de dado, não refinamento de visualização), distinta de FR-11. Nova avaliação conjunta (2026-08-20) generalizou para valor parcial: usuário confirmou explicitamente unificar repasse total e divisão parcial num mecanismo só (migrando os lançamentos já repassados em produção) e propagar a parcelas futuras por valor fixo, não percentual — ver `epics.md` Epic 6, Story 6.2.
 
 ## 5. Não-Objetivos (Explícito)
 
@@ -246,7 +247,7 @@ Qualquer um dos dois pode marcar um lançamento (com titular já mapeado, FR-6) 
 - Visão de gastos por pessoa e categoria, por competência de fatura.
 - Visão de parcelas futuras e comprometimento de limite mensal por mês seguinte.
 - Autenticação obrigatória, 2 contas.
-- Repasse (e desfazer repasse) de responsabilidade financeira de um lançamento entre as duas contas do casal.
+- Repasse e divisão (total ou parcial, e desfazer/editar) de responsabilidade financeira de um lançamento entre as duas contas do casal.
 
 ### 6.2 Fora do Escopo do MVP
 

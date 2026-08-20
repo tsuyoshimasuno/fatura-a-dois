@@ -26,7 +26,7 @@ FR10: Corrigir manualmente a categoria de um lançamento cria ou atualiza uma re
 FR11: Visão de gastos por pessoa e por categoria, agrupada pela competência da fatura (não pelo mês calendário); lançamentos com titular pendente de mapeamento ou marcados "categoria removida" aparecem num grupo visível separado ("pendente de revisão"), nunca ausentes silenciosamente.
 FR12: Projeção de parcelas futuras por mês — sempre computada em leitura, nunca materializada como lançamento —, reconciliada contra a parcela real quando ela aparece de fato numa fatura processada (por chave de compra original, FR9), realinhando se um mês for pulado.
 FR13: Comprometimento do limite mensal por mês futuro, somando as parcelas projetadas daquele mês, por pessoa e combinado para o casal.
-FR14: Qualquer um dos dois pode marcar um lançamento (titular já mapeado) como repassado para o parceiro — valor passa a contar no total/lista do parceiro, autoria (titular do cartão) continua sempre visível; reversível; propaga automaticamente a parcelas futuras da mesma compra; sobrevive a reenvio da competência; mantém registro mínimo de quem/quando. *(adicionado 2026-07-21, avaliação PM+tech-lead+UX)*
+FR14: Qualquer um dos dois pode atribuir a um lançamento (titular já mapeado) um valor de responsabilidade do parceiro — do total (repasse completo) até uma fração (divisão parcial); o valor atribuído passa a contar no total/lista do parceiro, o restante continua com quem comprou, autoria (titular do cartão) continua sempre visível; reversível/editável por qualquer um dos dois; propaga automaticamente (valor fixo) a parcelas futuras da mesma compra; sobrevive a reenvio da competência (nunca excede o novo total); mantém registro mínimo de quem/quando. *(adicionado 2026-07-21, avaliação PM+tech-lead+UX; generalizado para valor parcial 2026-08-20, nova avaliação PM+tech-lead+UX + confirmação do usuário)*
 
 ### NonFunctional Requirements
 
@@ -98,8 +98,8 @@ O casal consegue ver, para qualquer competência de fatura, quanto cada um gasto
 O casal consegue ver quanto das compras parceladas em andamento ainda vai aparecer nas próximas faturas e quanto isso já compromete do limite mensal de cada mês seguinte.
 **FRs covered:** FR9, FR12, FR13
 
-### Epic 6: Repasse de Responsabilidade Financeira entre o Casal
-O casal consegue marcar um lançamento como responsabilidade financeira da outra pessoa, mesmo tendo caído no próprio cartão — sem perder a informação de quem de fato fez a compra.
+### Epic 6: Repasse e Divisão de Responsabilidade Financeira entre o Casal
+O casal consegue atribuir a um lançamento — total ou parcialmente — a responsabilidade financeira da outra pessoa, mesmo tendo caído no próprio cartão — sem perder a informação de quem de fato fez a compra.
 **FRs covered:** FR14
 
 ### Epic 7: Infraestrutura de Design System — Migração para shadcn/ui
@@ -121,8 +121,9 @@ FR10: Epic 3 - Correção manual de categoria com regra memorizada (fuzzy match)
 FR11: Epic 4 - Visão de gastos por pessoa e categoria, por competência.
 FR12: Epic 5 - Projeção de parcelas futuras, computada e reconciliada.
 FR13: Epic 5 - Comprometimento do limite mensal por mês futuro.
+FR14: Epic 6 - Repasse e divisão (total ou parcial) de responsabilidade financeira de lançamento entre o casal.
 
-Nenhum FR ficou de fora (FR1–FR13, 13/13 cobertos).
+Nenhum FR ficou de fora (FR1–FR14, 14/14 cobertos). *(FR14 corrigida nesta rodada, 2026-08-20 -- gap pré-existente: adicionada ao Epic List em 2026-07-21, nunca tinha sido incluída neste mapa.)*
 
 ## Epic 1: Autenticação e Contas do Casal
 
@@ -474,14 +475,16 @@ So that eu possa decidir uma compra maior com o número real na frente.
 **When** acesso esse mês na tela de parcelas
 **Then** vejo a soma de todas as parcelas projetadas para aquele mês, separadas por pessoa e agregada no total do casal
 
-## Epic 6: Repasse de Responsabilidade Financeira entre o Casal
+## Epic 6: Repasse e Divisão de Responsabilidade Financeira entre o Casal
 
-*(adicionado 2026-07-21, avaliação PM+tech-lead+UX sobre novo objetivo do usuário — ver `.memlog.md` do goal-engine para o veredito completo dos 3 papéis)*
+*(adicionado 2026-07-21, avaliação PM+tech-lead+UX sobre novo objetivo do usuário — ver `.memlog.md` do goal-engine para o veredito completo dos 3 papéis; renomeado 2026-08-20 ao generalizar para valor parcial, ver Story 6.2)*
 
-O casal consegue marcar um lançamento como responsabilidade financeira da outra pessoa, mesmo tendo caído no próprio cartão — sem perder a informação de quem de fato fez a compra.
+O casal consegue atribuir a um lançamento — total ou parcialmente — a responsabilidade financeira da outra pessoa, mesmo tendo caído no próprio cartão — sem perder a informação de quem de fato fez a compra.
 **FRs covered:** FR14
 
 ### Story 6.1: Repasse e desfazer repasse de lançamento
+
+**Superseded por Story 6.2** (2026-08-20) — o mecanismo binário desta story (repassar/desfazer o lançamento inteiro) foi generalizado pela Story 6.2 para suportar também divisão parcial de valor; repasse total passa a ser o caso particular da 6.2 em que o valor atribuído é igual ao valor total. Story mantida abaixo intacta como registro histórico do que foi implementado primeiro — não reimplementar isoladamente, a Story 6.2 já assume esta base.
 
 As a pessoa do casal,
 I want marcar um gasto que caiu no meu cartão como responsabilidade do meu parceiro (e poder desfazer isso depois),
@@ -518,6 +521,56 @@ So that o total e a lista de gastos de cada um reflitam quem realmente deve paga
 **Then** existe um registro mínimo de quem fez a ação e quando, mesmo sem uma tela de histórico dedicada — suficiente para investigar uma divergência encontrada meses depois
 
 **Nota de implementação:** desenho de dado, regras de agregação e propagação a parcelas documentados na avaliação técnica (Winston/tech-lead) registrada no `.memlog.md` do goal-engine em 2026-07-21 — coluna `responsavelId` (nullable, override de `cartao.usuarioId` só para fins de total/agregação) + `repassadoPor`/`repassadoEm` (rastro mínimo) em `lancamento`, sem tabela de histórico separada. Desenho de UX (badge de repasse, botão de ação por item, comportamento dos filtros) documentado em `EXPERIENCE.md`/`DESIGN.md` (workspace `ux-fatura-a-dois-2026-07-18`), seção "Repasse de Lançamento para a Outra Pessoa".
+
+### Story 6.2: Divisão parcial de lançamento (generaliza o repasse total da Story 6.1)
+
+As a pessoa do casal,
+I want poder atribuir ao meu parceiro só uma parte do valor de um lançamento (não só o total), e editar ou remover essa divisão depois,
+So that gastos naturalmente fracionados entre nós dois (ex: mercado, contas de casa) sejam registrados com o valor real de cada um, sem precisar mentir pro sistema repassando tudo ou nada.
+
+**Acceptance Criteria:**
+
+**Given** um lançamento com titular já mapeado (Epic 2, Story 2.3), sem divisão registrada
+**When** atribuo um valor de responsabilidade ao parceiro, de qualquer quantia entre R$0,01 e o valor total do lançamento (inclusive o total inteiro)
+**Then** o valor atribuído passa a contar no total/detalhamento por categoria do parceiro (Story 4.1), o valor restante (total menos o atribuído) continua contando para quem fez a compra, e o titular do cartão (quem de fato gastou) continua sempre visível junto ao lançamento; quando o valor atribuído é igual ao total, o comportamento é idêntico ao repasse completo já existente (Story 6.1)
+
+**Given** um lançamento com uma divisão já registrada
+**When** qualquer um dos dois vê esse lançamento na lista, filtrando por qualquer uma das duas pessoas
+**Then** o item aparece para AMBAS quando o valor é parcialmente dividido (a parte não atribuída ainda conta para quem comprou), mostrando um indicador com o valor total original e o valor especificamente atribuído ao parceiro visíveis juntos — nunca só um dos dois números
+
+**Given** um lançamento com titular ainda pendente de mapeamento (motivo `titular_pendente`, Story 2.3)
+**When** vejo esse lançamento na lista
+**Then** a ação de dividir não está disponível — não é possível dividir algo cujo titular ainda é desconhecido
+
+**Given** um lançamento com uma divisão já registrada (total ou parcial)
+**When** qualquer um dos dois edita o valor atribuído (para outra quantia, incluindo o total = "reverter a repasse completo") ou remove a divisão inteiramente
+**Then** o novo valor (ou a remoção completa, devolvendo o lançamento inteiro a quem originalmente comprou) é aplicado, e a ação pode ser repetida (dividir/editar/remover) qualquer número de vezes, por qualquer um dos dois — sem restrição a quem criou a divisão originalmente
+
+**Given** uma tentativa de atribuir um valor maior que o total do lançamento, ou um valor zero/negativo
+**When** a ação é submetida
+**Then** é rejeitada com uma mensagem clara antes de qualquer escrita — o valor atribuído nunca excede o total nem é zero/negativo
+
+**Given** dois cliques/dispositivos tentando dividir, editar ou remover a divisão do mesmo lançamento ao mesmo tempo
+**When** a segunda ação chega depois da primeira já ter sido aplicada
+**Then** a segunda é rejeitada com uma mensagem clara (estado já mudou), nunca aplicada silenciosamente por cima — mesmo padrão de guard já usado em `mapearCartao`/`rejeitarCartaoTerceiro` (Story 2.3) e em `repassarLancamento`/`desfazerRepasse` (Story 6.1)
+
+**Given** um lançamento identificado como parcela de uma compra em andamento (Epic 5, Story 5.1)
+**When** divido essa parcela por um valor X
+**Then** o mesmo valor X (fixo em reais, não uma proporção) propaga automaticamente às parcelas futuras já projetadas da mesma compra (Story 5.2) e ao comprometimento de limite mensal (Story 5.3) — o casal não precisa repetir a divisão mês a mês; quando a parcela real do mês seguinte chegar por um novo upload (Epic 2, Story 2.2), ela herda a mesma divisão da parcela mais recente conhecida da mesma compra
+
+**Given** um lançamento dividido manualmente
+**When** a mesma competência é reenviada (Epic 2, Story 2.4, merge por delta) e o lançamento corresponde pela chave de delta
+**Then** a divisão não é perdida nem revertida pelo reenvio — mesma garantia já dada para categoria corrigida manualmente e para repasse (Story 6.1); se o reenvio reduzir o valor total do lançamento para um valor menor que o já atribuído, o valor atribuído é ajustado automaticamente para nunca exceder o novo total (nunca falha o reenvio, nunca deixa um valor atribuído maior que o total)
+
+**Given** uma divisão feita ou editada
+**When** consulto o dado do lançamento
+**Then** existe um registro mínimo de quem fez a última ação e quando, mesmo sem uma tela de histórico dedicada — suficiente para investigar uma divergência encontrada meses depois
+
+**Given** os lançamentos já repassados integralmente em produção antes desta story (via `responsavelId` da Story 6.1)
+**When** esta story entra em produção
+**Then** o histórico de repasses existentes é migrado para o novo modelo sem perda de dado — continuam aparecendo como repassados integralmente (valor atribuído = valor total), sem exigir nenhuma ação manual do casal
+
+**Nota de implementação:** avaliação técnica (Winston/tech-lead) registrada no `.memlog.md` do goal-engine em 2026-08-20 recomenda colunas novas em `lancamento` (`divisaoParaId`, `divisaoValorCentavos`, `divididoPor`, `divididoEm`) em vez de tabela 1:N separada (domínio é sempre exatamente 2 contas — Não-Objetivos do PRD já proíbe mais de duas contas — uma tabela resolveria um problema que este produto não tem), com migração dos dados de `responsavelId` já em produção (Story 6.1) para o novo formato (divisão = 100% do valor). Módulo novo (`server/visualizacao/dividir-lancamento.ts`), não extensão de `repassarLancamento` (máquina de estados binária, reescrevê-la para um terceiro estado é mais arriscado que um módulo irmão). `resumo-gastos.ts` precisa fracionar a contribuição de um lançamento dividido entre duas pessoas/categorias (quebra deliberadamente a invariante anterior de "um lançamento conta para uma pessoa só"); filtro de pessoa em `lancamentos-view.tsx` muda de comparação exata para inclusão. Desenho de UX (painel expansível com input de valor, variante do badge com valor no texto, ação simétrica) documentado em `EXPERIENCE.md`/`DESIGN.md` (workspace `ux-fatura-a-dois-2026-07-18`), seção "Repasse e Divisão de Lançamento para a Outra Pessoa".
 
 ## Epic 7: Infraestrutura de Design System — Migração para shadcn/ui
 
