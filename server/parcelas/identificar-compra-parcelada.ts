@@ -86,18 +86,28 @@ export async function identificarOuCriarCompraParcelada(
   return existente.id;
 }
 
-// Repasse (Epic 6, Story 6.1) precisa propagar de uma parcela real para a
-// próxima da mesma compra assim que ela chegar via upload -- mesmo mecanismo
-// de herança já usado em `projetar-parcelas-futuras.ts` (parcela de maior
-// `parcelaNumero` conhecida é sempre a fonte da verdade), aplicado aqui no
-// momento do insert em vez de em leitura. `null` (sem repasse, ou nenhuma
-// parcela anterior encontrada) preserva o comportamento padrão.
-export async function obterResponsavelHerdadoDaCompra(
+export type DivisaoHerdada = {
+  divisaoParaId: string;
+  divisaoValorCentavos: number;
+};
+
+// Divisão (Epic 6, Story 6.2, generaliza o repasse binário da Story 6.1)
+// precisa propagar de uma parcela real para a próxima da mesma compra assim
+// que ela chegar via upload -- mesmo mecanismo de herança já usado em
+// `projetar-parcelas-futuras.ts` (parcela de maior `parcelaNumero` conhecida
+// é sempre a fonte da verdade), aplicado aqui no momento do insert em vez de
+// em leitura. Valor fixo em reais (nunca proporção/percentual, Boundaries da
+// spec) -- herdado tal como está, sem reescalonar. `null` (sem divisão, ou
+// nenhuma parcela anterior encontrada, ou a parcela anterior tem só um dos
+// dois campos preenchido -- não deveria acontecer sob operação normal já que
+// `dividirLancamento` sempre escreve os dois juntos, mas defesa em
+// profundidade) preserva o comportamento padrão (divisão ausente).
+export async function obterDivisaoHerdadaDaCompra(
   executor: Executor,
   compraParceladaId: number
-): Promise<string | null> {
+): Promise<DivisaoHerdada | null> {
   const [ultima] = await executor
-    .select({ responsavelId: lancamento.responsavelId })
+    .select({ divisaoParaId: lancamento.divisaoParaId, divisaoValorCentavos: lancamento.divisaoValorCentavos })
     .from(lancamento)
     .where(eq(lancamento.compraParceladaId, compraParceladaId))
     // Tiebreaker por `id` -- se duas parcelas empatarem no maior
@@ -107,5 +117,9 @@ export async function obterResponsavelHerdadoDaCompra(
     .orderBy(desc(lancamento.parcelaNumero), desc(lancamento.id))
     .limit(1);
 
-  return ultima?.responsavelId ?? null;
+  if (!ultima || ultima.divisaoParaId === null || ultima.divisaoValorCentavos === null) {
+    return null;
+  }
+
+  return { divisaoParaId: ultima.divisaoParaId, divisaoValorCentavos: ultima.divisaoValorCentavos };
 }

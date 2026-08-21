@@ -63,18 +63,37 @@ export async function obterComprometimentoLimiteMensal(
     let pendenteCentavos = 0;
 
     for (const item of competencia.itens) {
-      // Repasse (Epic 6, Story 6.1) sobrepõe o titular do cartão só para
-      // fins de total -- mesmo princípio de `resumo-gastos.ts`.
-      const usuarioId = item.responsavelId ?? usuarioIdPorCartao.get(item.cartaoId) ?? null;
-      const titularConfirmado = usuarioId !== null && contaPorId.has(usuarioId);
+      const titularId = usuarioIdPorCartao.get(item.cartaoId) ?? null;
+      const titularConfirmado = titularId !== null && contaPorId.has(titularId);
 
       if (!titularConfirmado) {
         pendenteCentavos += item.valorCentavos;
         continue;
       }
 
-      const idPessoa = usuarioId as string;
-      totalPorPessoa.set(idPessoa, (totalPorPessoa.get(idPessoa) ?? 0) + item.valorCentavos);
+      const idTitular = titularId as string;
+
+      // Divisão (Epic 6, Story 6.2, generaliza o repasse binário da Story
+      // 6.1) fraciona o comprometimento entre duas pessoas simultaneamente --
+      // mesmo princípio de `resumo-gastos.ts`. `divisaoParaId` inválido/não
+      // confirmado (defesa em profundidade) degrada para "sem divisão".
+      const divisaoValida =
+        item.divisaoValorCentavos !== null && item.divisaoParaId !== null && contaPorId.has(item.divisaoParaId);
+
+      if (divisaoValida) {
+        // `Math.min` é defesa em profundidade -- mesmo raciocínio de
+        // `resumo-gastos.ts` (achado real do review adversarial).
+        const valorAtribuido = Math.min(item.divisaoValorCentavos as number, item.valorCentavos);
+        const idDestinatario = item.divisaoParaId as string;
+        const restante = item.valorCentavos - valorAtribuido;
+
+        if (restante > 0) {
+          totalPorPessoa.set(idTitular, (totalPorPessoa.get(idTitular) ?? 0) + restante);
+        }
+        totalPorPessoa.set(idDestinatario, (totalPorPessoa.get(idDestinatario) ?? 0) + valorAtribuido);
+      } else {
+        totalPorPessoa.set(idTitular, (totalPorPessoa.get(idTitular) ?? 0) + item.valorCentavos);
+      }
     }
 
     const pessoas: PessoaComprometimento[] = contas.map((conta) => ({

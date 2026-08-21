@@ -8,7 +8,7 @@ import { corrigirCategoriaLancamento } from '@/server/categorizacao/corrigir-cat
 import { criarCategoria } from '@/server/categorizacao/gerenciar-categorias';
 import { classeCorCategoria } from '@/lib/categoria-cor';
 import { ehIconeCategoriaValido, ICONE_CATEGORIA_COMPONENTE } from '@/lib/categoria-icones';
-import { desfazerRepasse, repassarLancamento } from '@/server/visualizacao/repasse-lancamento';
+import { dividirLancamento, removerDivisao } from '@/server/visualizacao/dividir-lancamento';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -34,13 +34,18 @@ type Lancamento = {
   parcelaNumero: number | null;
   parcelaTotal: number | null;
   titularNome: string | null;
-  // Repasse (Epic 6, Story 6.1) -- `outroContaId`/`outroNome` são o alvo do
-  // toggle (a outra das duas contas relativa ao titular do cartão), `null`
-  // quando titular ainda não mapeado ou contas do casal indisponíveis.
-  // `destinatarioNome` é resolvido separadamente (via `responsavelId` direto,
-  // não via "outra conta") para o badge continuar correto mesmo se a lista de
-  // contas do casal degradar -- achado do review pass 1 (Edge Case Hunter).
-  repassado: boolean;
+  // Divisão (Epic 6, Story 6.2, generaliza o repasse binário da Story 6.1) --
+  // `outroContaId`/`outroNome` são o alvo da ação de dividir (a outra das
+  // duas contas relativa ao titular do cartão), `null` quando titular ainda
+  // não mapeado ou contas do casal indisponíveis. `destinatarioNome` é
+  // resolvido separadamente (via `divisaoParaId` direto, não via "outra
+  // conta") para o badge continuar correto mesmo se a lista de contas do
+  // casal degradar -- achado do review pass 1 (Edge Case Hunter, Story 6.1).
+  // `divisaoValorCentavos` é o valor atualmente atribuído ao destinatário
+  // (`null` quando `dividido` é `false`) -- repasse total (Story 6.1) é o
+  // caso degenerado em que esse valor é igual a `valorCentavos`.
+  dividido: boolean;
+  divisaoValorCentavos: number | null;
   outroContaId: string | null;
   outroNome: string | null;
   destinatarioNome: string | null;
@@ -52,10 +57,19 @@ type LancamentoItemProps = {
 };
 
 // Mesmo raciocínio de `cartao-pendente-item.tsx`/`cartao-rejeitado-item.tsx`:
-// repassar/desfazer pode tirar o lançamento da lista filtrada por Pessoa
-// (cliente-side) assim que `router.refresh()` roda -- sem este atraso, a
-// mensagem de sucesso nunca chegaria a ser lida.
+// dividir/editar/remover pode tirar o lançamento da lista filtrada por
+// Pessoa (cliente-side) assim que `router.refresh()` roda -- sem este
+// atraso, a mensagem de sucesso nunca chegaria a ser lida.
 const ATRASO_REFRESH_MS = 2500;
+
+// Valor padrão pré-preenchido no input de divisão: o total do lançamento
+// quando ainda não dividido (confirmar sem editar = repasse total, mesma
+// conveniência de um clique só da Story 6.1), ou o valor atualmente
+// atribuído quando já dividido (editar o valor existente).
+function valorPadraoDivisao(item: Pick<Lancamento, 'dividido' | 'divisaoValorCentavos' | 'valorCentavos'>): string {
+  const centavos = item.dividido ? (item.divisaoValorCentavos as number) : item.valorCentavos;
+  return (centavos / 100).toFixed(2);
+}
 
 export function LancamentoItem({ item, categorias }: LancamentoItemProps) {
   const router = useRouter();
@@ -63,18 +77,21 @@ export function LancamentoItem({ item, categorias }: LancamentoItemProps) {
   const emVooCriacaoRef = useRef(false);
   const [loading, setLoading] = useState(false);
   const [resultado, setResultado] = useState<{ ok: boolean; message: string } | null>(null);
-  const [repasseEmVoo, setRepasseEmVoo] = useState(false);
-  const [repasseResultado, setRepasseResultado] = useState<{ ok: boolean; message: string } | null>(null);
+  // `null` = nenhuma ação de divisão em voo; distingue "dividindo/editando"
+  // de "removendo" para a label de progresso certa em cada botão.
+  const [acaoDivisaoEmVoo, setAcaoDivisaoEmVoo] = useState<'dividir' | 'remover' | null>(null);
+  const [divisaoResultado, setDivisaoResultado] = useState<{ ok: boolean; message: string } | null>(null);
+  const [valorDivisaoInput, setValorDivisaoInput] = useState(() => valorPadraoDivisao(item));
   const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
-      // Se um refresh estava agendado (repasse/desfazer com sucesso) e o
-      // item saiu da lista filtrada antes do atraso terminar (ex.: troca do
-      // filtro de Pessoa logo após a ação), o refresh precisa acontecer
+      // Se um refresh estava agendado (dividir/editar/remover com sucesso) e
+      // o item saiu da lista filtrada antes do atraso terminar (ex.: troca
+      // do filtro de Pessoa logo após a ação), o refresh precisa acontecer
       // mesmo assim -- senão o resumo/total da tela fica desatualizado até
       // uma navegação não relacionada disparar o próximo refresh. Achado do
-      // review pass 2 (Blind Hunter).
+      // review pass 2 (Blind Hunter, Story 6.1).
       if (refreshTimeoutRef.current) {
         clearTimeout(refreshTimeoutRef.current);
         router.refresh();
@@ -82,65 +99,150 @@ export function LancamentoItem({ item, categorias }: LancamentoItemProps) {
     };
   }, [router]);
 
-  async function handleRepasseToggle() {
-    if (repasseEmVoo) return;
+  // Form de correção/divisão some por padrão -- deixa a lista "clean" pra
+  // revisar 100+ itens de uma vez. O ícone revela o form inline (sem modal,
+  // sem perder o lugar na lista); fecha sozinho após uma ação bem-sucedida.
+  const [editando, setEditando] = useState(false);
+  const painelId = `corrigir-categoria-${item.id}`;
+
+  const [editandoDivisao, setEditandoDivisao] = useState(false);
+  const divisaoPainelId = `dividir-lancamento-${item.id}`;
+
+  function handleToggleDivisao() {
+    if (!editandoDivisao) {
+      // Reabrir: repopula o valor com o estado atual (total se ainda não
+      // dividido, valor atribuído se já dividido) -- garante que reabrir o
+      // painel depois de um refresh (ex.: a outra pessoa já editou) mostra o
+      // valor certo, não um valor obsoleto de uma abertura anterior.
+      setValorDivisaoInput(valorPadraoDivisao(item));
+      setDivisaoResultado(null);
+    }
+    setEditandoDivisao((valor) => !valor);
+  }
+
+  async function handleSubmitDivisao(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (acaoDivisaoEmVoo !== null) return;
     if (!item.outroContaId) return;
 
-    setRepasseEmVoo(true);
-    setRepasseResultado(null);
+    const valorReais = Number(valorDivisaoInput);
+
+    // Validação inline (Boundaries da spec): valor nunca zero/negativo nem
+    // excede o total -- checado aqui ANTES de qualquer chamada ao servidor
+    // (que valida de novo, fronteira real). `Number(...)` de uma string
+    // vazia/malformada vira `NaN`/não finito, tratado como inválido em vez
+    // de deixar `Math.round(NaN * 100)` virar `NaN` e seguir adiante.
+    if (!Number.isFinite(valorReais)) {
+      setDivisaoResultado({ ok: false, message: 'Informe um valor válido.' });
+      return;
+    }
+
+    const valorCentavos = Math.round(valorReais * 100);
+
+    if (valorCentavos <= 0) {
+      setDivisaoResultado({ ok: false, message: 'O valor dividido precisa ser maior que zero.' });
+      return;
+    }
+
+    if (valorCentavos > item.valorCentavos) {
+      setDivisaoResultado({ ok: false, message: 'O valor dividido não pode exceder o total do lançamento.' });
+      return;
+    }
+
+    setAcaoDivisaoEmVoo('dividir');
+    setDivisaoResultado(null);
 
     let resposta: { ok: boolean; message?: string };
     try {
-      resposta = item.repassado
-        ? await desfazerRepasse(item.id)
-        : await repassarLancamento(item.id, item.outroContaId);
+      // `item.divisaoValorCentavos` é o estado que ESTE cliente tinha em mãos
+      // (via props, resultado do último `router.refresh()`) -- guard de
+      // concorrência real no servidor, não um valor relido na hora (achado
+      // do teste ponta a ponta: ver comentário em `dividir-lancamento.ts`).
+      resposta = await dividirLancamento(item.id, item.outroContaId, valorCentavos, item.divisaoValorCentavos);
     } catch {
-      setRepasseResultado({ ok: false, message: 'Falha inesperada ao repassar lançamento. Tente novamente.' });
-      setRepasseEmVoo(false);
+      setDivisaoResultado({ ok: false, message: 'Falha inesperada ao dividir lançamento. Tente novamente.' });
+      setAcaoDivisaoEmVoo(null);
       return;
     }
 
     if (resposta.ok) {
       // Lançamento parcelado (mesma condição do indicador "N/M" já exibido):
       // a ação também propaga para as parcelas seguintes já existentes da
-      // mesma compra (server/visualizacao/repasse-lancamento.ts) -- a
+      // mesma compra (server/visualizacao/dividir-lancamento.ts) -- a
       // mensagem precisa deixar isso visível, não só o efeito neste item
-      // (achado do review pass 2/Blind Hunter: "silent" propagation).
+      // (achado do review pass 2/Blind Hunter da Story 6.1: "silent" propagation).
       const ehParcelado = item.parcelaNumero !== null && item.parcelaTotal !== null && item.parcelaTotal > 1;
       const sufixoParcelas = ehParcelado ? ' (e as parcelas seguintes desta compra)' : '';
-      setRepasseResultado({
+      setDivisaoResultado({
         ok: true,
-        message: item.repassado
-          ? `Repasse desfeito${sufixoParcelas}.`
-          : `Repassado para ${item.outroNome}${sufixoParcelas}.`,
+        message: `Dividido com ${item.outroNome}${sufixoParcelas}.`,
       });
-      // Mantém o botão desabilitado até o refresh agendado rodar -- um
+      // Mantém os botões desabilitados até o refresh agendado rodar -- um
       // reclique dentro da janela de atraso reenviaria a mesma ação (o guard
-      // do servidor rejeitaria, mas a mensagem de "já foi repassado"
+      // do servidor rejeitaria com "estado já mudou", mensagem que
       // sobrescreveria a de sucesso que acabou de aparecer, achado do review
-      // pass 1/Edge Case Hunter).
+      // pass 1/Edge Case Hunter da Story 6.1).
       refreshTimeoutRef.current = setTimeout(() => {
         router.refresh();
-        setRepasseEmVoo(false);
+        setAcaoDivisaoEmVoo(null);
+        setEditandoDivisao(false);
       }, ATRASO_REFRESH_MS);
     } else {
-      setRepasseResultado({ ok: false, message: resposta.message ?? 'Falha ao repassar lançamento.' });
-      setRepasseEmVoo(false);
+      setDivisaoResultado({ ok: false, message: resposta.message ?? 'Falha ao dividir lançamento.' });
+      setAcaoDivisaoEmVoo(null);
     }
   }
-  // Form de correção some por padrão -- deixa a lista "clean" pra revisar
-  // 100+ itens de uma vez. O ícone revela o form inline (sem modal, sem
-  // perder o lugar na lista); fecha sozinho após uma correção bem-sucedida.
-  const [editando, setEditando] = useState(false);
-  const painelId = `corrigir-categoria-${item.id}`;
 
-  const repasseLabel = repasseEmVoo
-    ? item.repassado
-      ? 'Desfazendo repasse...'
-      : 'Repassando...'
-    : item.repassado
-      ? 'Desfazer repasse'
-      : `Repassar para ${item.outroNome}`;
+  async function handleRemoverDivisao() {
+    if (acaoDivisaoEmVoo !== null || item.divisaoValorCentavos === null) return;
+
+    setAcaoDivisaoEmVoo('remover');
+    setDivisaoResultado(null);
+
+    let resposta: { ok: boolean; message?: string };
+    try {
+      resposta = await removerDivisao(item.id, item.divisaoValorCentavos);
+    } catch {
+      setDivisaoResultado({ ok: false, message: 'Falha inesperada ao remover divisão. Tente novamente.' });
+      setAcaoDivisaoEmVoo(null);
+      return;
+    }
+
+    if (resposta.ok) {
+      const ehParcelado = item.parcelaNumero !== null && item.parcelaTotal !== null && item.parcelaTotal > 1;
+      const sufixoParcelas = ehParcelado ? ' (e as parcelas seguintes desta compra)' : '';
+      setDivisaoResultado({ ok: true, message: `Divisão removida${sufixoParcelas}.` });
+      refreshTimeoutRef.current = setTimeout(() => {
+        router.refresh();
+        setAcaoDivisaoEmVoo(null);
+        setEditandoDivisao(false);
+      }, ATRASO_REFRESH_MS);
+    } else {
+      setDivisaoResultado({ ok: false, message: resposta.message ?? 'Falha ao remover divisão.' });
+      setAcaoDivisaoEmVoo(null);
+    }
+  }
+
+  const divisaoIconeLabel = item.dividido ? `Editar divisão com ${item.outroNome}` : `Dividir com ${item.outroNome}`;
+  const divisaoConfirmarLabel =
+    acaoDivisaoEmVoo === 'dividir' ? (item.dividido ? 'Atualizando divisão...' : 'Dividindo...') : 'Confirmar';
+  const divisaoRemoverLabel = acaoDivisaoEmVoo === 'remover' ? 'Removendo divisão...' : 'Remover divisão';
+
+  // Badge (Story 6.2, generaliza o badge da Story 6.1): sempre mostra o
+  // valor atribuído no texto -- "(de R$X)" some quando o valor atribuído já
+  // é igual ao total (repasse total, caso degenerado da divisão, nunca um
+  // badge diferente). Fallback genérico se `destinatarioNome` não resolver
+  // (contas do casal degradadas) -- nunca esconder o badge enquanto o painel
+  // continuar oferecendo "Editar divisão"/"Remover divisão": os dois têm que
+  // concordar sobre o estado do lançamento (mesmo achado do review pass 2 da
+  // Story 6.1).
+  const badgeDivisaoTexto = !item.dividido
+    ? null
+    : item.divisaoValorCentavos === item.valorCentavos
+      ? `Repassado${item.destinatarioNome !== null ? ` a ${item.destinatarioNome}` : ''}`
+      : `${formatarValorEmReais(item.divisaoValorCentavos as number)} repassado${
+          item.destinatarioNome !== null ? ` a ${item.destinatarioNome}` : ''
+        } (de ${formatarValorEmReais(item.valorCentavos)})`;
 
   const categoriaAtualLabel = item.categoriaRemovida
     ? 'Categoria removida'
@@ -301,16 +403,10 @@ export function LancamentoItem({ item, categorias }: LancamentoItemProps) {
                 <span className="titular-badge">{item.titularNome}</span>
               </>
             )}
-            {item.repassado && (
+            {badgeDivisaoTexto !== null && (
               <>
                 {' '}
-                {/* Fallback genérico se `destinatarioNome` não resolver (contas do
-                    casal degradadas) -- nunca esconder o badge enquanto o botão
-                    abaixo disser "Desfazer repasse": os dois têm que concordar
-                    sobre o estado do lançamento (achado do review pass 2). */}
-                <span className="badge-repasse">
-                  Repassado{item.destinatarioNome !== null ? ` para ${item.destinatarioNome}` : ''}
-                </span>
+                <span className="badge-repasse">{badgeDivisaoTexto}</span>
               </>
             )}
             {/* Indicador de parcela só aparece quando os dois campos vêm preenchidos
@@ -320,7 +416,7 @@ export function LancamentoItem({ item, categorias }: LancamentoItemProps) {
               <> -- {item.parcelaNumero}/{item.parcelaTotal}</>
             )}
           </div>
-          <div className="field-inline" style={{ marginBottom: editando ? '0.75rem' : 0 }}>
+          <div className="field-inline" style={{ marginBottom: editando || editandoDivisao ? '0.75rem' : 0 }}>
             <span className="hint">Categoria atual: {categoriaAtualLabel}</span>
             <button
               type="button"
@@ -345,10 +441,11 @@ export function LancamentoItem({ item, categorias }: LancamentoItemProps) {
               <button
                 type="button"
                 className="icon-button"
-                disabled={repasseEmVoo}
-                aria-label={repasseLabel}
-                title={repasseLabel}
-                onClick={handleRepasseToggle}
+                aria-expanded={editandoDivisao}
+                aria-controls={divisaoPainelId}
+                aria-label={editandoDivisao ? 'Fechar divisão' : divisaoIconeLabel}
+                title={editandoDivisao ? 'Fechar divisão' : divisaoIconeLabel}
+                onClick={handleToggleDivisao}
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path
@@ -362,16 +459,49 @@ export function LancamentoItem({ item, categorias }: LancamentoItemProps) {
               </button>
             )}
           </div>
-          {repasseResultado &&
-            (repasseResultado.ok ? (
+          {divisaoResultado &&
+            (divisaoResultado.ok ? (
               <p className="hint" aria-live="polite" style={{ marginBottom: '0.5rem' }}>
-                {repasseResultado.message}
+                {divisaoResultado.message}
               </p>
             ) : (
               <Alert variant="destructive" style={{ marginBottom: '0.5rem' }}>
-                <AlertDescription>{repasseResultado.message}</AlertDescription>
+                <AlertDescription>{divisaoResultado.message}</AlertDescription>
               </Alert>
             ))}
+          {editandoDivisao && item.outroContaId !== null && (
+            <div id={divisaoPainelId} style={{ marginBottom: '0.75rem' }}>
+              <form onSubmit={handleSubmitDivisao} className="field-inline">
+                <Label htmlFor={`dividir-valor-${item.id}`} className="sr-only">
+                  Valor a dividir com {item.outroNome} para {item.estabelecimento}
+                </Label>
+                <Input
+                  id={`dividir-valor-${item.id}`}
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  max={(item.valorCentavos / 100).toFixed(2)}
+                  value={valorDivisaoInput}
+                  onChange={(event) => setValorDivisaoInput(event.target.value)}
+                  required
+                  disabled={acaoDivisaoEmVoo !== null}
+                />
+                <Button type="submit" disabled={acaoDivisaoEmVoo !== null}>
+                  {divisaoConfirmarLabel}
+                </Button>
+                {item.dividido && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={acaoDivisaoEmVoo !== null}
+                    onClick={handleRemoverDivisao}
+                  >
+                    {divisaoRemoverLabel}
+                  </Button>
+                )}
+              </form>
+            </div>
+          )}
           {editando && (
             <div id={painelId}>
               {categoriasDisponiveis.length === 0 ? (

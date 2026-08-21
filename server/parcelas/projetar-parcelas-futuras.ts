@@ -11,10 +11,12 @@ export type ItemParcelaProjetada = {
   valorCentavos: number;
   competenciaAno: number;
   competenciaMes: number;
-  // Repasse (Epic 6, Story 6.1) herdado da parcela real mais recente
-  // conhecida da compra, junto com os demais campos abaixo -- propaga
-  // automaticamente sem exigir repasse mês a mês.
-  responsavelId: string | null;
+  // Divisão (Epic 6, Story 6.2, generaliza o repasse binário da Story 6.1)
+  // herdada da parcela real mais recente conhecida da compra, junto com os
+  // demais campos abaixo -- propaga automaticamente sem exigir dividir mês a
+  // mês, sempre o mesmo valor FIXO em reais (nunca proporção/percentual).
+  divisaoParaId: string | null;
+  divisaoValorCentavos: number | null;
 };
 
 export type CompetenciaProjetada = {
@@ -42,7 +44,8 @@ type UltimaParcelaReal = {
   competenciaMes: number;
   totalParcelas: number;
   valorParcelaCentavos: number;
-  responsavelId: string | null;
+  divisaoParaId: string | null;
+  divisaoValorCentavos: number | null;
 };
 
 // Projeta em leitura, nunca em `lancamento` nem em tabela cacheada (AD-7): a
@@ -66,7 +69,8 @@ export async function projetarParcelasFuturas(): Promise<CompetenciaProjetada[]>
       totalParcelas: compraParcelada.totalParcelas,
       valorParcelaCentavos: compraParcelada.valorParcelaCentavos,
       cartaoTerceiro: cartao.terceiro,
-      responsavelId: lancamento.responsavelId,
+      divisaoParaId: lancamento.divisaoParaId,
+      divisaoValorCentavos: lancamento.divisaoValorCentavos,
     })
     .from(lancamento)
     .innerJoin(compraParcelada, eq(lancamento.compraParceladaId, compraParcelada.id))
@@ -105,7 +109,8 @@ export async function projetarParcelasFuturas(): Promise<CompetenciaProjetada[]>
         competenciaMes: linha.competenciaMes,
         totalParcelas: linha.totalParcelas,
         valorParcelaCentavos: linha.valorParcelaCentavos,
-        responsavelId: linha.responsavelId,
+        divisaoParaId: linha.divisaoParaId,
+        divisaoValorCentavos: linha.divisaoValorCentavos,
       });
     }
   }
@@ -142,7 +147,20 @@ export async function projetarParcelasFuturas(): Promise<CompetenciaProjetada[]>
         valorCentavos: ultima.valorParcelaCentavos,
         competenciaAno: competencia.ano,
         competenciaMes: competencia.mes,
-        responsavelId: ultima.responsavelId,
+        // Clamp ao valor projetado desta parcela (achado real do review
+        // adversarial): `ultima.divisaoValorCentavos` foi validado contra o
+        // `valorCentavos` real da última parcela conhecida, que pode diferir
+        // de `valorParcelaCentavos` (arredondamento entre parcelas de uma
+        // mesma compra) -- sem o clamp, uma parcela futura projetada podia
+        // mostrar um valor dividido maior que o próprio valor projetado.
+        // `valorParcelaCentavos > 0` (achado real do review pass 2, Edge
+        // Case Hunter): sem valor positivo não há divisão válida a projetar,
+        // os dois campos ficam nulos juntos.
+        divisaoParaId: ultima.divisaoValorCentavos !== null && ultima.valorParcelaCentavos > 0 ? ultima.divisaoParaId : null,
+        divisaoValorCentavos:
+          ultima.divisaoValorCentavos !== null && ultima.valorParcelaCentavos > 0
+            ? Math.min(ultima.divisaoValorCentavos, ultima.valorParcelaCentavos)
+            : null,
       });
     }
   }

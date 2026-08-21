@@ -99,12 +99,29 @@ export function LancamentosView({
 
   const lancamentosFiltrados = useMemo(() => {
     return lancamentos.filter((item) => {
-      // Repasse (Epic 6, Story 6.1): filtro de Pessoa passa a comparar contra
-      // o responsável efetivo (destinatário do repasse, quando houver;
-      // titular original, quando não houver) -- extensão direta do que
-      // "Pessoa = X" já significava.
-      const responsavelEfetivo = item.responsavelId ?? item.titularUsuarioId;
-      if (pessoaSelecionada && responsavelEfetivo !== pessoaSelecionada) return false;
+      // Divisão (Epic 6, Story 6.2): filtro de Pessoa passa de comparação
+      // exata (1 lançamento -> 1 pessoa) para inclusão -- um lançamento
+      // dividido parcialmente tem participação de DUAS pessoas ao mesmo
+      // tempo (o restante para o titular, o valor atribuído para o
+      // destinatário) e precisa aparecer para as duas quando qualquer uma
+      // delas está selecionada, nunca só uma (Boundaries/AC da spec). Repasse
+      // total (Story 6.1) continua o caso degenerado em que o restante é
+      // zero -- o titular não "sobra" com nada, então o item some do filtro
+      // dele, exatamente como o repasse binário já fazia.
+      if (pessoaSelecionada) {
+        // `Math.min` é defesa em profundidade -- mesma consistência de
+        // `totalFiltrado` abaixo (achado real do review adversarial pass 2:
+        // as duas leituras vêm do mesmo dado e devem se blindar da mesma
+        // forma contra um eventual `divisaoValorCentavos` inválido).
+        const valorAtribuido =
+          item.divisaoParaId !== null ? Math.min(item.divisaoValorCentavos as number, item.valorCentavos) : null;
+        const restanteParaTitular = valorAtribuido !== null ? item.valorCentavos - valorAtribuido : item.valorCentavos;
+        const pertenceAoTitular =
+          item.titularUsuarioId === pessoaSelecionada && restanteParaTitular > 0;
+        const pertenceAoDestinatario = item.divisaoParaId === pessoaSelecionada;
+
+        if (!pertenceAoTitular && !pertenceAoDestinatario) return false;
+      }
 
       if (categoriaSelecionada === 'sem_categoria') {
         return item.categoriaId === null;
@@ -117,10 +134,35 @@ export function LancamentosView({
     });
   }, [lancamentos, pessoaSelecionada, categoriaSelecionada]);
 
-  const totalFiltrado = useMemo(
-    () => lancamentosFiltrados.reduce((soma, item) => soma + item.valorCentavos, 0),
-    [lancamentosFiltrados]
-  );
+  // Soma o valor filtrado -- quando Pessoa está selecionada, soma só a FRAÇÃO
+  // que pertence a ela (Design Notes da spec: "todo agregador" precisa somar
+  // a fração certa quando `divisaoValorCentavos` é não nulo, mesmo princípio
+  // de `resumo-gastos.ts`/`comprometimento-limite.ts`) -- nunca o valor total
+  // do lançamento, senão um lançamento dividido parcialmente (que agora
+  // aparece pros dois lados do filtro de Pessoa) infla este Total combinado
+  // com Categoria com a parte que na verdade é da outra pessoa. Sem Pessoa
+  // selecionada, soma o valor total de cada lançamento normalmente (o Total
+  // é do casal, independente de quem fica com qual fração).
+  const totalFiltrado = useMemo(() => {
+    if (!pessoaSelecionada) {
+      return lancamentosFiltrados.reduce((soma, item) => soma + item.valorCentavos, 0);
+    }
+
+    return lancamentosFiltrados.reduce((soma, item) => {
+      // `Math.min`/`Math.max` são defesa em profundidade -- mesmo raciocínio
+      // de `resumo-gastos.ts`/`comprometimento-limite.ts` (achado real do
+      // review adversarial): nunca deixar um `divisaoValorCentavos` acima do
+      // total inflar o valor exibido, nem um `restante` negativo reduzi-lo
+      // abaixo do que o titular de fato pagou.
+      if (item.divisaoParaId === pessoaSelecionada) {
+        return soma + Math.min(item.divisaoValorCentavos as number, item.valorCentavos);
+      }
+      const valorAtribuido =
+        item.divisaoParaId !== null ? Math.min(item.divisaoValorCentavos as number, item.valorCentavos) : null;
+      const restante = valorAtribuido !== null ? Math.max(0, item.valorCentavos - valorAtribuido) : item.valorCentavos;
+      return soma + restante;
+    }, 0);
+  }, [lancamentosFiltrados, pessoaSelecionada]);
 
   // O Total por categoria soma tudo que está na lista filtrada ao lado,
   // inclusive lançamentos com titular ainda não mapeado (diferente do resumo
@@ -444,38 +486,42 @@ export function LancamentosView({
           ) : (
             <ul className="card-list">
               {lancamentosFiltrados.map((item) => {
-                const { titularUsuarioId, responsavelId, ...dadosLancamento } = item;
+                const { titularUsuarioId, divisaoParaId, divisaoValorCentavos, ...dadosLancamento } = item;
                 const titularNome = titularUsuarioId !== null ? (nomePorConta.get(titularUsuarioId) ?? null) : null;
-                // Repasse (Epic 6, Story 6.1): "outro" é sempre a mesma
-                // pessoa relativa ao titular do cartão, seja como alvo do
-                // toggle (não repassado) ou como destinatário já exibido no
-                // badge (repassado) -- só existe quando titular está mapeado
-                // e as duas contas do casal foram carregadas com sucesso.
+                // Divisão (Epic 6, Story 6.2, generaliza o repasse binário da
+                // Story 6.1): "outro" é sempre a mesma pessoa relativa ao
+                // titular do cartão, seja como alvo da ação de dividir (ainda
+                // não dividido) ou como destinatário já exibido no badge
+                // (já dividido) -- só existe quando titular está mapeado e as
+                // duas contas do casal foram carregadas com sucesso.
                 // `contas.length === 2` explícito (não só `.find`) -- o casal
                 // é sempre exatamente duas contas (FR1, sem auto-cadastro),
                 // mas se `listarContasCasal()` alguma vez degradar para uma
-                // contagem diferente, a ação de repasse fica indisponível em
+                // contagem diferente, a ação de dividir fica indisponível em
                 // vez de `.find` escolher uma conta arbitrária como alvo
-                // (achado repetido nas duas rodadas de review).
+                // (achado repetido nas duas rodadas de review da Story 6.1).
                 const outroConta =
                   titularUsuarioId !== null && contas.length === 2
                     ? contas.find((conta) => conta.id !== titularUsuarioId)
                     : undefined;
                 const outroContaId = outroConta?.id ?? null;
                 const outroNome = outroConta ? primeiroNome(outroConta.email) : null;
-                // Nome exibido no badge resolvido direto por `responsavelId`
+                // Nome exibido no badge resolvido direto por `divisaoParaId`
                 // via `nomePorConta` (mesmo mapa do titular-badge) -- robusto
                 // mesmo se `contas`/`outroConta` degradar, diferente do alvo
-                // do toggle acima (que precisa mesmo da semântica "a outra
-                // das duas contas"). Achado do review pass 1 (Edge Case Hunter).
-                const destinatarioNome = responsavelId !== null ? (nomePorConta.get(responsavelId) ?? null) : null;
+                // da ação acima (que precisa mesmo da semântica "a outra das
+                // duas contas"). Achado do review pass 1 (Edge Case Hunter,
+                // Story 6.1).
+                const destinatarioNome = divisaoParaId !== null ? (nomePorConta.get(divisaoParaId) ?? null) : null;
+                const dividido = divisaoParaId !== null && divisaoValorCentavos !== null;
                 return (
                   <LancamentoItem
                     key={item.id}
                     item={{
                       ...dadosLancamento,
                       titularNome,
-                      repassado: responsavelId !== null,
+                      dividido,
+                      divisaoValorCentavos: dividido ? (divisaoValorCentavos as number) : null,
                       outroContaId,
                       outroNome,
                       destinatarioNome,

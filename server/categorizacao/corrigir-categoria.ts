@@ -40,9 +40,13 @@ export type LancamentoParaCorrecao = {
   parcelaNumero: number | null;
   parcelaTotal: number | null;
   titularUsuarioId: string | null;
-  // Repasse (Epic 6, Story 6.1) -- destinatário efetivo do gasto, ou `null`
-  // se nunca repassado (nesse caso o efetivo é o próprio titular).
-  responsavelId: string | null;
+  // Divisão (Epic 6, Story 6.2, generaliza o repasse binário da Story 6.1) --
+  // `divisaoParaId` é o destinatário do valor atribuído, `divisaoValorCentavos`
+  // é o valor atribuído a ele (sempre 0 < valor <= `valorCentavos`); `null`
+  // nos dois se nunca dividido (nesse caso o efetivo é o próprio titular,
+  // 100% do valor).
+  divisaoParaId: string | null;
+  divisaoValorCentavos: number | null;
 };
 
 // Lista os lançamentos de uma competência com a categoria atual (se houver)
@@ -69,7 +73,8 @@ export async function listarLancamentosParaCorrecao(
       parcelaNumero: lancamento.parcelaNumero,
       parcelaTotal: lancamento.parcelaTotal,
       cartaoUsuarioId: cartao.usuarioId,
-      responsavelId: lancamento.responsavelId,
+      divisaoParaId: lancamento.divisaoParaId,
+      divisaoValorCentavos: lancamento.divisaoValorCentavos,
     })
     .from(lancamento)
     .leftJoin(categoria, eq(lancamento.categoriaId, categoria.id))
@@ -94,7 +99,8 @@ export async function listarLancamentosParaCorrecao(
       parcelaNumero: linha.parcelaNumero,
       parcelaTotal: linha.parcelaTotal,
       titularUsuarioId: linha.cartaoUsuarioId,
-      responsavelId: linha.responsavelId,
+      divisaoParaId: linha.divisaoParaId,
+      divisaoValorCentavos: linha.divisaoValorCentavos,
     };
   });
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "lancamento" ADD CONSTRAINT "lancamento_divisao_valor_valido" CHECK ("lancamento"."divisao_valor_centavos" IS NULL OR ("lancamento"."divisao_valor_centavos" > 0 AND "lancamento"."divisao_valor_centavos" <= "lancamento"."valor_centavos"));

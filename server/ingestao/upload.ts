@@ -1,6 +1,6 @@
 'use server';
 
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { cartao, lancamento } from '@/db/schema';
 import { resolverCategoriaSugerida } from '../categorizacao/resolver-categoria-sugerida';
@@ -11,7 +11,7 @@ import {
 } from '../lancamento-matching';
 import {
   identificarOuCriarCompraParcelada,
-  obterResponsavelHerdadoDaCompra,
+  obterDivisaoHerdadaDaCompra,
 } from '../parcelas/identificar-compra-parcelada';
 import { retrairComprasSemLancamentos } from '../parcelas/retrair-compra-parcelada';
 import { parsePlanilhaItau } from './parse-planilha-itau';
@@ -190,9 +190,37 @@ export async function processarUpload(
       }
 
       for (const item of delta.atualizar) {
+        // Clamp de divisão (Epic 6, Story 6.2): se o reenvio reduz o total
+        // abaixo do valor já dividido, o valor dividido é ajustado para
+        // nunca exceder o novo total -- calculado dentro do próprio UPDATE
+        // via `LEAST`, não a partir de uma leitura de `divisaoValorCentavos`
+        // feita antes deste loop (achado real do review adversarial, Edge
+        // Case Hunter: uma divisão/remoção concorrente que aplicasse entre
+        // aquela leitura e este UPDATE seria sobrescrita silenciosamente por
+        // uma decisão de clamp já desatualizada). `AND item.valorCentavos >
+        // 0` (achado real do review pass 2, Edge Case Hunter, confirmado no
+        // parser do Itaú: valor pode ser negativo/estorno) -- um reenvio que
+        // corrija o lançamento pra um valor não-positivo não deixa nenhum
+        // valor dividido válido, os dois campos ficam nulos juntos (mesma
+        // constraint de pareamento do schema). Sem o guard, o `LEAST` do
+        // Postgres ignora argumentos NULL em vez de propagá-los, então sem
+        // o `CASE WHEN` um lançamento nunca dividido sairia deste UPDATE com
+        // o valor novo gravado ali por engano. O reenvio NUNCA falha por
+        // causa disso (Boundaries da spec); um valor dividido que já cabe no
+        // novo total permanece intocado.
         await tx
           .update(lancamento)
-          .set({ valorCentavos: item.valorCentavos })
+          .set({
+            valorCentavos: item.valorCentavos,
+            divisaoParaId:
+              item.valorCentavos > 0
+                ? sql`CASE WHEN ${lancamento.divisaoValorCentavos} IS NOT NULL THEN ${lancamento.divisaoParaId} ELSE NULL END`
+                : null,
+            divisaoValorCentavos:
+              item.valorCentavos > 0
+                ? sql`CASE WHEN ${lancamento.divisaoValorCentavos} IS NOT NULL THEN LEAST(${lancamento.divisaoValorCentavos}, ${item.valorCentavos}) ELSE NULL END`
+                : null,
+          })
           .where(eq(lancamento.id, item.id));
       }
 
@@ -207,10 +235,13 @@ export async function processarUpload(
         // `identificarOuCriarCompraParcelada` (AD-7) -- este módulo nunca
         // insere/seleciona nessa tabela diretamente.
         let compraParceladaId: number | null = null;
-        // Repasse (Epic 6, Story 6.1) herdado da parcela real mais recente
-        // conhecida da mesma compra -- sem isso, um repasse feito num mês
-        // "resetaria" assim que a parcela do mês seguinte fosse processada.
-        let responsavelHerdado: string | null = null;
+        // Divisão (Epic 6, Story 6.2, generaliza o repasse binário da Story
+        // 6.1) herdada da parcela real mais recente conhecida da mesma
+        // compra -- sem isso, uma divisão feita num mês "resetaria" assim
+        // que a parcela do mês seguinte fosse processada. Valor fixo em
+        // reais, herdado tal como está (nunca reescalonado).
+        let divisaoParaIdHerdado: string | null = null;
+        let divisaoValorCentavosHerdado: number | null = null;
         if (item.parcelaNumero !== null && item.parcelaTotal !== null && item.parcelaTotal > 1) {
           compraParceladaId = await identificarOuCriarCompraParcelada(tx, {
             cartaoId: item.cartaoId,
@@ -220,7 +251,22 @@ export async function processarUpload(
             competenciaAno: ano,
             competenciaMes: mes,
           });
-          responsavelHerdado = await obterResponsavelHerdadoDaCompra(tx, compraParceladaId);
+          const divisaoHerdada = await obterDivisaoHerdadaDaCompra(tx, compraParceladaId);
+          // Clamp ao valor real desta parcela (achado real do review
+          // adversarial, convergente entre os dois revisores): parcelas de
+          // uma mesma compra nem sempre têm valor idêntico (arredondamento
+          // na última parcela), então o valor fixo herdado da parcela
+          // anterior pode exceder `item.valorCentavos` desta parcela nova.
+          // `item.valorCentavos > 0` (achado real do review pass 2, Edge
+          // Case Hunter, confirmado no parser do Itaú: valor pode ser
+          // negativo/estorno) -- uma parcela nova sem valor positivo não tem
+          // nenhum valor válido pra herdar, os dois campos ficam nulos
+          // juntos (nunca um sem o outro, mesma constraint do schema).
+          const podeHerdar = divisaoHerdada !== null && item.valorCentavos > 0;
+          divisaoParaIdHerdado = podeHerdar ? divisaoHerdada.divisaoParaId : null;
+          divisaoValorCentavosHerdado = podeHerdar
+            ? Math.min(divisaoHerdada.divisaoValorCentavos, item.valorCentavos)
+            : null;
         }
 
         await tx.insert(lancamento).values({
@@ -234,7 +280,8 @@ export async function processarUpload(
           parcelaTotal: item.parcelaTotal,
           categoriaId,
           compraParceladaId,
-          responsavelId: responsavelHerdado,
+          divisaoParaId: divisaoParaIdHerdado,
+          divisaoValorCentavos: divisaoValorCentavosHerdado,
         });
       }
 

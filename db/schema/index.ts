@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -115,15 +116,25 @@ export const lancamento = pgTable(
     compraParceladaId: integer('compra_parcelada_id').references(() => compraParcelada.id),
     parcelaNumero: integer('parcela_numero'),
     parcelaTotal: integer('parcela_total'),
-    // Repasse de responsabilidade financeira (Epic 6, Story 6.1) -- override
-    // de `cartao.usuarioId` só para fins de total/agregação/filtro por
-    // pessoa; nulo preserva o comportamento histórico (dono = titular do
-    // cartão). A exibição de titular ("quem gastou") nunca lê esta coluna,
-    // sempre `cartao.usuarioId`. `repassadoPor`/`repassadoEm` registram só a
-    // última ação (repassar ou desfazer), não um histórico completo.
-    responsavelId: uuid('responsavel_id').references(() => authUsers.id, { onDelete: 'set null' }),
-    repassadoPor: uuid('repassado_por').references(() => authUsers.id, { onDelete: 'set null' }),
-    repassadoEm: timestamp('repassado_em'),
+    // Divisão parcial de lançamento (Epic 6, Story 6.2) -- generaliza o
+    // repasse binário da Story 6.1 (`responsavelId`/`repassadoPor`/
+    // `repassadoEm`, removidos desta tabela depois que o backfill de dado em
+    // produção confirmou 100% dos repasses existentes migrados sem perda):
+    // `divisaoParaId` é a conta que recebe parte (ou o total) do valor,
+    // `divisaoValorCentavos` é o valor atribuído a ela
+    // (sempre 0 < valor <= `valorCentavos`, nunca 0/negativo/excedente,
+    // validado no server). O restante (`valorCentavos - divisaoValorCentavos`)
+    // continua contando para `cartao.usuarioId` (o comprador). `null` nos
+    // dois preserva o comportamento histórico (100% do titular do cartão).
+    // Repasse total (Story 6.1) é o caso degenerado `divisaoValorCentavos ===
+    // valorCentavos`, nunca um caminho de código separado. A exibição de
+    // titular ("quem gastou") nunca lê estas colunas, sempre
+    // `cartao.usuarioId`. `divididoPor`/`divididoEm` registram só a última
+    // ação (dividir, editar valor ou remover), não um histórico completo.
+    divisaoParaId: uuid('divisao_para_id').references(() => authUsers.id, { onDelete: 'set null' }),
+    divisaoValorCentavos: integer('divisao_valor_centavos'),
+    divididoPor: uuid('dividido_por').references(() => authUsers.id, { onDelete: 'set null' }),
+    divididoEm: timestamp('dividido_em'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [
@@ -131,5 +142,24 @@ export const lancamento = pgTable(
     // Epic 4 (visão por competência) e Epic 5 (parcelas) sempre filtram por
     // competência -- índice composto cobre ambos os padrões de consulta.
     index('lancamento_competencia_idx').on(table.competenciaAno, table.competenciaMes),
+    // Defesa em profundidade (Story 6.2, achado real do review adversarial):
+    // todo caminho de escrita já valida `0 < divisaoValorCentavos <=
+    // valorCentavos` em aplicação, mas uma constraint no banco garante que
+    // nenhum bug futuro (aqui ou em qualquer código que venha a escrever
+    // nesta tabela) consiga persistir um valor dividido inválido.
+    check(
+      'lancamento_divisao_valor_valido',
+      sql`${table.divisaoValorCentavos} IS NULL OR (${table.divisaoValorCentavos} > 0 AND ${table.divisaoValorCentavos} <= ${table.valorCentavos})`
+    ),
+    // Defesa em profundidade adicional (review pass 2): `divisaoParaId` e
+    // `divisaoValorCentavos` sempre andam juntos -- os dois nulos (sem
+    // divisão) ou os dois preenchidos, nunca um sem o outro. Todo código de
+    // leitura (`resumo-gastos.ts`, `comprometimento-limite.ts`) já trata o
+    // par desalinhado como "sem divisão" por defesa em profundidade; esta
+    // constraint garante que esse estado nunca chega a existir de verdade.
+    check(
+      'lancamento_divisao_par_valido',
+      sql`(${table.divisaoParaId} IS NULL AND ${table.divisaoValorCentavos} IS NULL) OR (${table.divisaoParaId} IS NOT NULL AND ${table.divisaoValorCentavos} IS NOT NULL)`
+    ),
   ],
 );

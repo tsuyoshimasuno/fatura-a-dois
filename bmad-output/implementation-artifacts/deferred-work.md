@@ -219,3 +219,15 @@
 - source_spec: `bmad-output/implementation-artifacts/spec-fix-select-shared-component-safari-check.md`
   summary: Nenhum mecanismo automatizado (regra de lint, import restrito) impede que um contribuidor futuro crie um componente Select baseado em Radix/shadcn e o use por engano em vez de `SelectNative` -- a decisão "select continua nativo, nunca vira Radix" hoje só está documentada em comentário/spec, não é imposta pelo tooling.
   evidence: Achado real do review adversarial (Blind Hunter) ao revisar a extração de `components/ui/select-native.tsx`; antes desta consolidação a mesma decisão também só existia em comentários (4 cópias), então não é uma regressão introduzida por este refactor -- é debito pré-existente que a consolidação tornou mais visível.
+
+- source_spec: `bmad-output/implementation-artifacts/spec-6-2-divisao-parcial-de-lancamento.md`
+  summary: Reabrir o painel de divisão dentro da janela de 2.5s (`ATRASO_REFRESH_MS`) logo após a própria confirmação bem-sucedida pode pré-preencher o campo com o valor anterior (pré-edição), não o que acabou de ser salvo, até o `router.refresh()` agendado rodar.
+  evidence: Achado real do review adversarial (Blind Hunter); mesmo trade-off já aceito desde a Story 6.1 (o próprio propósito do atraso é manter a mensagem de sucesso legível antes do refresh) -- consequência menor e já conhecida do padrão, não uma regressão nova desta story.
+
+- source_spec: `bmad-output/implementation-artifacts/spec-6-2-divisao-parcial-de-lancamento.md`
+  summary: `dividirLancamento`/`removerDivisao` retornam a mesma mensagem genérica ("Titular ainda não identificado...", "Lançamento não está dividido") tanto para "lançamento não existe" quanto para o estado de negócio real -- não distingue as duas causas.
+  evidence: Padrão herdado sem mudança do `repasse-lancamento.ts` original (Story 6.1), nunca sinalizado como problema em 2 rodadas de review daquela story; `contexto === null` só é alcançável com um `lancamentoId` inválido, não reachable via UI normal (ids sempre vêm de itens já renderizados).
+
+- source_spec: `bmad-output/implementation-artifacts/spec-6-2-divisao-parcial-de-lancamento.md`
+  summary: O badge de divisão em `lancamento-item.tsx` continua visível mesmo num estado degradado hipotético (a lista de contas do casal deixar de ter exatamente 2, ou o titular perder o mapeamento depois de já dividido), sem nenhum controle de editar/remover correspondente disponível nesse estado.
+  evidence: Achado real do review adversarial pass 2 (Blind Hunter); mesma forma de gap já existia desde o toggle de repasse da Story 6.1 (Epic 6), nunca sinalizada como bloqueante em nenhuma das 2 rodadas de review daquela story -- debito pre-existente, nao introduzido por esta story.
