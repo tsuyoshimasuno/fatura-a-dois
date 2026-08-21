@@ -8,6 +8,7 @@ followup_review_recommended: true
 context: []
 warnings: ['oversized']
 baseline_revision: '617ec395c77b36188473ed9a9592a83b1a1602b0'
+final_revision: '77d1af5e393a02aab49b400619a8d8a5b094e733'
 ---
 
 <intent-contract>
