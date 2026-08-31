@@ -106,6 +106,14 @@ O casal consegue atribuir a um lançamento — total ou parcialmente — a respo
 O produto migra de CSS artesanal para o shadcn/ui real (Tailwind + Radix), preservando a paleta e o comportamento de UX já especificados. Infraestrutura de apresentação, nenhum comportamento de usuário muda.
 **FRs covered:** nenhum — infraestrutura de apresentação.
 
+### Epic 8: Redesign Profissional — Ícones de Navegação e Hierarquia Visual
+*(adicionada retroativamente 2026-08-30, gap encontrado ao registrar o Epic 9 -- Epic 8 já estava done desde 2026-07-30, nunca tinha sido incluído neste resumo)* O chrome de navegação ganha ícones reais e hierarquia visual mais forte (padding, hover), inspirado em repertório visual (não dependência literal) do Bootstrap. Infraestrutura de apresentação, nenhum comportamento de usuário muda.
+**FRs covered:** nenhum — infraestrutura de apresentação.
+
+### Epic 9: Redesign "Fintech Vibrante & Escuro" — Tema Único, Tipografia e Composição por Categoria
+O produto migra para um tema único sempre escuro (substitui a dependência de `prefers-color-scheme`), adota uma segunda família tipográfica geométrica para títulos/valores monetários de destaque, e introduz uma mini barra estática de composição de gasto por categoria no dashboard. Infraestrutura de apresentação + um elemento visual novo (estático, sem interação), nenhuma capacidade/dado/fluxo de produto novo.
+**FRs covered:** nenhum — infraestrutura de apresentação.
+
 ### FR Coverage Map
 
 FR1: Epic 1 - Login obrigatório, 2 contas provisionadas, sem auto-cadastro.
@@ -802,3 +810,81 @@ So that a tela de maior densidade visual e o fluxo de menor tolerância a regres
 **And** um dos dois usa `/lancamentos` com dado real antes de considerar o Epic 8 concluído
 
 **Nota de implementação:** armadilhas técnicas a evitar (Winston): não reabrir sombra no `card` em modo escuro, não recriar colisão `--accent`, manter `{rounded.DEFAULT}` único, cuidado com o bug de `font-weight` (`@layer base` vs `@layer utilities`) já corrigido na Story 7.8 — mesmo risco se reabre em qualquer `<h2>` cru que só agora ganha `CardTitle`. `nav-icon` precisa de fallback `forced-colors`, mesmo cuidado já aplicado a `.card`/`.category-icon`. Plano técnico completo no `.memlog.md` do goal-engine, 2026-07-30.
+
+## Epic 9: Redesign "Fintech Vibrante & Escuro" — Tema Único, Tipografia e Composição por Categoria
+
+*(adicionado 2026-08-30, avaliação PM+tech-lead+UX sobre novo objetivo do usuário, após Epic 8 concluído — usuário achou o produto "zuado, feio, sem vida" e escolheu esta direção entre 3 esboçadas num canvas de design real; 3 ambiguidades reais identificadas pelos 3 papéis, resolvidas via `AskUserQuestion` antes deste plano — ver `.memlog.md` do goal-engine para o racional completo)*
+
+O produto migra de "claro por padrão + escuro condicional a `prefers-color-scheme`" para **um único tema, sempre escuro**, para as duas pessoas do casal, independente da preferência de sistema operacional de cada uma. A paleta muda para tons quase-pretos com um accent roxo-violeta mais vívido, títulos e valores monetários de destaque ganham uma segunda família tipográfica geométrica (reversão explícita de uma regra de design system de longa data), e o dashboard ganha uma mini barra estática de composição de gasto por categoria — primeira exceção deliberada ao princípio histórico "recibo organizado, não app fintech com gráficos". Ver `DESIGN.md`/`EXPERIENCE.md` (rodada 15) para a especificação visual e comportamental completa. Trabalho de infraestrutura de apresentação + um elemento visual novo — nenhuma capacidade/dado/fluxo de produto muda.
+
+**FRs covered:** nenhum — infraestrutura de apresentação.
+
+### Story 9.1: Tokens, chrome compartilhado e dashboard — tema único e primeira fatia visível
+
+As a pessoa do casal,
+I want a paleta escura nova aplicada em todo o produto (tokens base), a sidebar de navegação com a nova superfície dedicada, e o dashboard (`/`) com números de destaque na nova tipografia e a mini barra de composição por categoria,
+So that a fatia mais visível e de menor raio de impacto do redesign fique pronta primeiro, para eu aprovar visualmente antes de propagar para o resto do produto — mesmo padrão já usado no Epic 8 (Story 8.1).
+
+**Acceptance Criteria:**
+
+**Given** o mecanismo atual de tema (`:root` claro padrão + `@media (prefers-color-scheme: dark)`, sem toggle, dois mecanismos paralelos de dark hoje — custom properties do produto e classes `dark:` do Tailwind já usadas nos componentes shadcn vendorizados)
+**When** migrado para tema único
+**Then** `app/globals.css` ganha `@custom-variant dark (&:where(.dark, .dark *));` no topo, `app/layout.tsx` aplica a classe `dark` fixa (sempre-on) em `<html>`, e os valores hoje dentro do bloco `@media (prefers-color-scheme: dark)` são migrados para `:root` (recalibrados para a nova paleta) — o bloco `@media` é removido
+**And** o produto renderiza sempre no tema escuro, para qualquer pessoa, independente da preferência de SO de cada uma
+
+**Given** a nova paleta (`DESIGN.md` → Colors, rodada 15: background `#14141C`, surface de card `#1E1E2A`, surface de sidebar `#191924`, accent `#8B7CFA` — todos marcados `[ASSUMPTION]`/`[PROPOSTO]`, herdados de um esboço de baixa fidelidade)
+**When** aplicada
+**Then** cada par de cor (`border`, `danger`, `pending`, `muted-foreground`, `highlight`, as 6 cores de `category-icon`, e `accent-foreground` — que pode precisar inverter de preto para branco, achado convergente de Winston/Sally) é reverificado formalmente (WCAG 2.1, mesmo método já usado na rodada 9 desta run) contra os novos valores de fundo antes de qualquer um ir para produção — nenhum valor do esboço é portado 1:1 sem essa verificação
+**And** a suíte automatizada `e2e/contrast/contrast.spec.ts` é atualizada para os novos valores na mesma fatia de implementação, não depois
+
+**Given** a sidebar de navegação (`nav.tsx`)
+**When** migrada
+**Then** usa a nova superfície dedicada (`surface-sidebar-dark`, distinta da superfície de card), preservando todo o comportamento existente (item ativo, badge de pendência, off-canvas mobile, `aria-current`)
+
+**Given** o dashboard (`/`, `page.tsx`) e a fonte geométrica nova (`DESIGN.md` → Typography, `{typography.font-family-heading}`, ex. Space Grotesk, via `next/font/google`)
+**When** migrado
+**Then** os valores monetários de destaque dos cards de resumo ("Gastos de {mês}", cards de parcelas comprometidas) usam a fonte nova, tamanho maior, e `font-variant-numeric: tabular-nums` (requisito obrigatório, não opcional)
+**And** um novo elemento estático (`composicao-categoria`, ver `DESIGN.md` → Components) aparece no card de resumo: barra segmentada horizontal, um segmento por categoria com gasto na competência, largura proporcional ao total, cor de cada segmento pelo mesmo hash determinístico de `lib/categoria-cor.ts` já usado em `category-icon`, com legenda (ponto colorido + nome) abaixo — sem hover, clique ou drill-down (estático)
+**And** o dado usado é o campo `categorias` já retornado por `obterResumoGastos` (agregado entre as duas pessoas), sem nenhuma query nova
+
+**Given** a suíte de QA (Story 7.1)
+**When** rodada após a mudança
+**Then** confirma zero regressão estrutural/de acessibilidade; diff visual (screenshot, claro+escuro — agora só escuro) revisado manualmente antes de aceitar, dado que afeta chrome de toda tela do grupo `(app)` simultaneamente
+
+**Nota de implementação:** esta story fecha com uma pausa deliberada para aprovação visual do usuário sobre o resultado real (mesmo padrão da Story 8.1) antes de prosseguir para as Stories 9.2/9.3 — não avançar automaticamente. Mapeamento exato da fonte geométrica (Space Grotesk vs. alternativa próxima, se a legibilidade dos dígitos reais do produto pedir ajuste) e escopo exato de `{typography.valor-destaque}` além do dashboard são decisão de implementação dentro da regra já registrada em `EXPERIENCE.md` (cards de resumo/total, nunca linha individual de lista densa).
+
+### Story 9.2: Telas simples — propagação da paleta e tipografia
+
+As a pessoa do casal,
+I want as telas de menor densidade visual (autenticação, `/categorias`, `/cartoes`, `/parcelas`) recebendo a nova paleta e tipografia,
+So that o restante do produto acompanhe a mudança de tema da Story 9.1 sem deixar essas telas com o tema antigo (claro) ou inconsistentes.
+
+**Acceptance Criteria:**
+
+**Given** o fluxo de autenticação (`/login`, `/esqueci-senha`, `/redefinir-senha`) e `/categorias`, `/cartoes`, `/parcelas` (já migradas para shadcn no Epic 7, já com padding/hover do Epic 8)
+**When** os tokens da Story 9.1 se propagam
+**Then** todas herdam a nova paleta automaticamente via componentes compartilhados (`Card`, `Button`, `Input`, `Alert`) — nenhuma reimplementação por tela
+**And** títulos de página/seção usam a nova tipografia geométrica (`{typography.font-family-heading}`, já aplicada a `page-title`/`section-title` em `DESIGN.md`)
+
+**Given** a suíte de QA
+**When** rodada após a mudança
+**Then** confirma zero regressão funcional; diff visual revisado manualmente para cada tela antes de aceitar
+
+### Story 9.3: `/lancamentos` — maior densidade visual (última, maior risco)
+
+As a pessoa do casal,
+I want `/lancamentos` recebendo a mesma paleta e tipografia, com as 6 cores de `category-icon` recalibradas contra o novo fundo,
+So that a tela de maior densidade visual do produto (onde qualquer erro de contraste composto mais provavelmente aparece) migre por último, com o padrão já validado nas Stories 9.1/9.2 — mesmo raciocínio de sequenciamento por risco já usado nos Epics 7 e 8.
+
+**Acceptance Criteria:**
+
+**Given** `/lancamentos` (maior densidade visual do produto: `category-icon` com as 6 cores de categoria, `titular-badge`, `badge-repasse`, indicador de parcela, formulário de divisão inline, grid de 2 colunas com rolagem própria)
+**When** os tokens das Stories 9.1/9.2 se propagam
+**Then** as 6 cores de `category-icon` são reverificadas formalmente (WCAG) contra o novo `accent-foreground` (que pode ter invertido de preto para branco na Story 9.1) — nenhuma herda o par antigo por inércia
+**And** nenhum item da lista rolante quebra layout ou perde legibilidade
+
+**Given** a suíte de QA completa (incluindo `contrast.spec.ts` atualizado na Story 9.1)
+**When** rodada com dado real
+**Then** confirma zero regressão; um dos dois usa `/lancamentos` com dado real antes de considerar o Epic 9 concluído
+
+**Nota de implementação:** armadilhas técnicas a evitar (Winston): não portar nenhum valor de cor do esboço lo-fi sem reverificação formal; cuidado com a mesma classe de bug já corrigida 3 vezes nesta run (`@layer utilities` vencendo `@layer base`, opacidade quebrando contraste sobre o próprio fundo, ordem de batelamento de classes `dark:`) — verificar via `getComputedStyle` real, não só leitura de código. Plano técnico completo no `.memlog.md` do goal-engine, 2026-08-30.

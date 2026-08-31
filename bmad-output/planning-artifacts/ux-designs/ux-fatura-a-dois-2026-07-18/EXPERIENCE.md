@@ -5,7 +5,7 @@ sources:
   - "{planning_artifacts}/prds/prd-fatura-a-dois-2026-07-14/prd.md"
   - "{planning_artifacts}/architecture/architecture-fatura-a-dois-2026-07-16/ARCHITECTURE-SPINE.md"
   - "{planning_artifacts}/epics.md"
-updated: 2026-08-20
+updated: 2026-08-30
 ---
 
 # Fatura a Dois — Experience Spine
@@ -537,3 +537,51 @@ Cada fase fecha com o mesmo ritual já estabelecido no Epic 7: `npx tsc --noEmit
 
 - Mapeamento exato de qual ícone Lucide representa cada item de nav (Início/Lançamentos/Cartões/Categorias/Parcelas) — decisão de implementação, não travada nesta rodada; exigência é semântica clara + consistência de estilo.
 - Valor exato do novo `hoverBackground` (0.08/0.1) é `[ESTIMADO]`, a verificar contraste na implementação, mesmo padrão já usado para os outros valores estimados deste documento.
+
+## Fintech Vibrante & Escuro: tema único, tipografia geométrica e composição por categoria (rodada 15, 2026-08-30)
+
+> Depois do redesign profissional em tema claro (rodada 14, Epic 8 em produção), o usuário achou o produto "zuado, feio, sem vida" e explorou 3 direções visuais num canvas de design real (não descrição em palavras) — escolheu "Fintech vibrante & escuro". Avaliação PM+tech-lead+UX (John/Winston/Sally, 3 agentes reais em paralelo, regra permanente) identificou 3 ambiguidades reais, resolvidas via pergunta direta ao usuário. Racional completo no `.memlog.md` do goal-engine; decisão formal em `DESIGN.md` → Brand & Style (rodada 15).
+
+### Resolução das 3 ambiguidades (confirmadas pelo usuário, não inferidas)
+
+1. **Tema**: único, sempre escuro — para Tsuyoshi e Milena, independente da preferência de sistema operacional de cada um. Substitui o mecanismo atual (`prefers-color-scheme`, sem toggle). Ver `DESIGN.md` → Colors ("Tema único, rodada 15") para a abordagem técnica (`@custom-variant dark` + classe `dark` sempre-on).
+2. **Tipografia**: adota `{typography.font-family-heading}` (ex. Space Grotesk) para títulos/valores monetários de destaque — reversão explícita de um Don't de longa data. Corpo/rótulos/hints continuam Geist Sans.
+3. **Composição por categoria**: mini barra estática (`composicao-categoria`, ver `DESIGN.md` → Components) entra no card de resumo do dashboard nesta rodada — primeira exceção deliberada a "recibo, não app fintech com gráficos".
+
+### O que muda
+
+1. **Paleta inteira** (ver `DESIGN.md` → Colors) — fundo `#14141C`, superfície de card `#1E1E2A`, superfície de sidebar `#191924` (novo token, distinto do card), accent `#8B7CFA`. `[BLOCK-IF]` `{colors.accent-foreground-dark}` pode precisar inverter de preto para branco (accent novo mais escuro/saturado que o anterior) — cascata para `badge-pending`, texto de `category-icon`, `sidebar-primary-foreground`; verificar antes de implementar qualquer um desses três.
+2. **Reverificação completa de contraste WCAG** — não é recalibração isolada, é um sistema de restrições acopladas (achado convergente Winston/Sally). Toda a matriz atual (`border-dark`, `danger-dark`, `pending-dark`, `muted-foreground-dark`, `highlight-dark`, as 6 cores de `category-icon`) foi calibrada par a par contra os valores antigos (`surface-dark` #464646, `accent-dark` #adadfb) — precisa de reverificação formal (mesmo método WCAG 2.1 da rodada 9) contra os novos valores antes de qualquer um ir para produção. A suíte automatizada já existente (`e2e/contrast/contrast.spec.ts`) vai quebrar assim que os tokens mudarem e precisa ser atualizada na MESMA fatia de implementação, não depois.
+3. **Números monetários em destaque** (`{typography.valor-destaque}`, ver `DESIGN.md` → Typography) — fonte geométrica, tamanho maior, `tabular-nums` obrigatório. Escopo: cards de resumo/total (dashboard, "Total combinado", totais de `/gastos`/`/parcelas`) — **não** cada linha individual de `/lancamentos` (lista densa, legibilidade por varredura importa mais que destaque ali).
+4. **Composição por categoria no dashboard** (`composicao-categoria`) — barra segmentada horizontal, altura 8px, um segmento por categoria com gasto no mês, largura proporcional ao total, cor de cada segmento = mesmo hash determinístico de `lib/categoria-cor.ts` já usado em `category-icon` (consistência de cor entre dashboard e `/lancamentos`, sem curadoria nova). Legenda abaixo: ponto colorido + nome da categoria. Estático — sem hover, clique ou drill-down. Dado: `obterResumoGastos` já retorna `categorias` por pessoa; agregação para a barra soma entre as duas pessoas (nenhuma query nova, achado do Winston).
+
+### Sequenciamento de implementação (John/Winston/Sally, convergente)
+
+Mesmo padrão de risco já usado nos Epics 7/8 — fatia mais visível primeiro, para aprovação do usuário antes de propagar:
+
+1. **Tokens + chrome compartilhado + dashboard** — `app/globals.css` (paleta completa + `@custom-variant dark` + classe `dark` sempre-on), `sidebar-nav` (nova superfície `surface-sidebar-dark`), `/` (Início — onde nascem `valor-destaque` e `composicao-categoria` pela primeira vez). Menor raio de impacto, maior valor de validação (números grandes/coloridos é o que o usuário mais quer ver primeiro). **Gate de aprovação visual explícita do usuário sobre esta fatia antes de continuar** — mesmo ponto de parada já usado na Story 8.1.
+2. **Telas simples** — auth (login/esqueci-senha/redefinir-senha), `/categorias`, `/cartoes`, `/parcelas` — só herdam token novo via componentes já token-driven (Epic 7), risco baixo.
+3. **`/lancamentos` por último** — maior densidade visual do produto (`category-icon` com as 6 cores recalibradas, `titular-badge`, `badge-repasse`, formulário de divisão inline, grid de 2 colunas com rolagem própria) — onde qualquer erro de recalibração de contraste composto mais provavelmente aparece primeiro e é mais caro de corrigir depois, mesmo raciocínio já registrado no Epic 8.
+
+Cada fase fecha com o mesmo ritual já estabelecido nos Epics 7/8: `npx tsc --noEmit` / `npm run lint` / `npm run build` limpos, suíte `test:e2e` (incluindo `contrast.spec.ts` atualizada) verde, snapshot visual novo revisado antes de prosseguir para a fase seguinte.
+
+### Armadilhas técnicas a evitar (Winston)
+
+- Não portar nenhum valor de cor do esboço lo-fi para produção sem reverificação formal — ver "O que muda" item 2.
+- Cuidado com a mesma classe de bug já corrigida 3 vezes nesta run: `@layer utilities` do Tailwind vencendo `@layer base` (font-weight, Story 7.8/7.6), opacidade quebrando contraste de texto sobre o próprio fundo (Alert destructive, Story 7.9), ordem de batelamento de classes `dark:` (highlight "Casal", Story 7.10) — qualquer token novo desta rodada é candidato à mesma classe de regressão silenciosa; verificar via `getComputedStyle` real, não só leitura de código.
+- `{colors.accent-foreground-dark}` é o token de maior risco de cascata silenciosa (ver "O que muda" item 1) — tratar como bloqueante de implementação, não como detalhe.
+- Fonte geométrica via `next/font/google`, nunca CDN externo (mesma cautela já registrada na rodada 6 sobre fontes de kits externos).
+
+### O que NÃO muda
+
+- Estrutura de componentes shadcn/ui, stack Tailwind sem Radix/dependência adicional além do já adotado (rodada 13).
+- Padrões de interação existentes: "sem modal", painel expansível inline (correção de categoria, divisão de lançamento), `select` nativo — este é um redesign de tema/paleta/tipografia/densidade, não de padrões de interação.
+- Information Architecture — nenhuma rota nova, removida ou renomeada. `/lancamentos` continua a única exceção de 2 colunas de conteúdo (rodada 4).
+- Radius único (`{rounded.DEFAULT}`), mecanismo de elevação por card (sombra clara vs. superfície+borda escura) — este último fica sem efeito prático agora que só o modo escuro existe, mas a REGRA (card escuro = superfície+borda, sem sombra) continua valendo, só deixa de ter um par "modo claro" para contrastar.
+- Conjunto fechado de 7 ícones de `category-icon` (rodada 11) e curadoria de `nav-icon` (rodada 14) — inalterados, só herdam a nova paleta de cor.
+
+### `[ASSUMPTION]`
+
+- Todos os valores de cor `[ASSUMPTION]`/`[PROPOSTO]` marcados em `DESIGN.md` → Colors (rodada 15) — herdados do esboço de baixa fidelidade, pendentes de verificação WCAG formal na implementação.
+- Fonte geométrica exata (Space Grotesk vs. alternativa próxima) — a confirmar na implementação se a legibilidade dos dígitos reais do produto (não só o alfabeto do esboço) pedir ajuste (achado da Sally).
+- Escopo exato de `{typography.valor-destaque}` (quais cards especificos além do dashboard) — decisão de implementação dentro da regra já registrada (cards de resumo/total, nunca linha individual densa).
