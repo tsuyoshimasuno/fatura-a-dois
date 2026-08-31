@@ -139,7 +139,20 @@ export default async function Home() {
           <CardContent>
             {resumo.pendentes.itens.length > 0 && (
               <p className="hint" style={{ marginBottom: '0.75rem' }}>
-                Pendente de revisão ({resumo.pendentes.itens.length}): {formatarValorEmReais(resumo.pendentes.totalCentavos)}{' '}
+                {/* Pill reaproveitado de `.badge-pending`/`var(--pending)` (o
+                    mesmo usado em nav.tsx para as contagens de pendência na
+                    sidebar) -- reposicionado antes do texto, com
+                    `marginRight` em vez do `marginLeft` que o uso em nav.tsx
+                    tem, para dar sinal visual de atenção a este aviso sem
+                    introduzir cor/token novo (spec-ux-audit-header-home). */}
+                <span
+                  className="badge-pending"
+                  style={{ marginLeft: 0, marginRight: '0.375rem' }}
+                  aria-label={`${resumo.pendentes.itens.length} pendente(s)`}
+                >
+                  {resumo.pendentes.itens.length}
+                </span>{' '}
+                Pendente de revisão: {formatarValorEmReais(resumo.pendentes.totalCentavos)}{' '}
                 -- ainda não contado no total acima.
               </p>
             )}

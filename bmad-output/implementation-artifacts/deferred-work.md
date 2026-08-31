@@ -231,3 +231,11 @@
 - source_spec: `bmad-output/implementation-artifacts/spec-6-2-divisao-parcial-de-lancamento.md`
   summary: O badge de divisão em `lancamento-item.tsx` continua visível mesmo num estado degradado hipotético (a lista de contas do casal deixar de ter exatamente 2, ou o titular perder o mapeamento depois de já dividido), sem nenhum controle de editar/remover correspondente disponível nesse estado.
   evidence: Achado real do review adversarial pass 2 (Blind Hunter); mesma forma de gap já existia desde o toggle de repasse da Story 6.1 (Epic 6), nunca sinalizada como bloqueante em nenhuma das 2 rodadas de review daquela story -- debito pre-existente, nao introduzido por esta story.
+
+- source_spec: `bmad-output/implementation-artifacts/spec-ux-audit-header-home.md`
+  summary: O aviso de pendência no dashboard (`app/(app)/page.tsx`) ganhou uma segunda aparição, mais proeminente (homepage), do pill `.badge-pending`, cujo contraste (~3.27:1, `accent-foreground` sobre `--pending`) já é um gap conhecido e aceito (`test.fail()` em `e2e/contrast/contrast.spec.ts`, GAPS_CONHECIDOS). Não é bug desta story (mesmo baseline pré-existente, já documentado), mas a superfície de uso do componente com contraste insuficiente cresceu -- relevante para quem revisitar `--pending` no futuro.
+  evidence: Achado do review adversarial (Blind Hunter) desta rodada; confirmado em `deferred-work.md` linha ~139 e `e2e/contrast/contrast.spec.ts` (`accent-fg-on-pending`, GAPS_CONHECIDOS).
+
+- source_spec: `bmad-output/implementation-artifacts/spec-ux-audit-header-home.md`
+  summary: Nenhuma cobertura de teste automatizado foi adicionada para o fix de `<html lang="pt-BR">` (`app/layout.tsx`) nem para o novo uso do pill `.badge-pending` no dashboard (`app/(app)/page.tsx`) -- o projeto já tem suítes e2e estruturais/de contraste (`e2e/structural/app.spec.ts`, `e2e/contrast/contrast.spec.ts`) que poderiam cobrir ambos.
+  evidence: Achado do review adversarial (Blind Hunter) desta rodada; mudança tratada como ajuste pequeno/cosmético (avaliação direta, sem PM/tech-lead/UX em paralelo), então não foi escopada com nova cobertura de teste nesta rodada.
