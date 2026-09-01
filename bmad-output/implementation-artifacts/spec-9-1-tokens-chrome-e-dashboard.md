@@ -4,7 +4,7 @@ type: 'feature'
 created: '2026-08-30'
 status: 'done'
 baseline_revision: 'b8d5013c38b3af9ae1e8b28752a7b863e7bc81c3'
-final_revision: 'PENDING'
+final_revision: '7ed8bf7'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
