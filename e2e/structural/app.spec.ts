@@ -26,24 +26,28 @@ const IMPACTOS_BLOQUEANTES = new Set(['critical', 'serious']);
 // esta story (Boundaries -> Block If do spec-7-1) -- todos registrados em
 // deferred-work.md. Filtrados nó a nó, nunca a regra inteira, para não
 // mascarar uma futura violação real de qualquer um destes IDs em outro
-// elemento:
-// - `color-contrast` em `.badge-pending` (~3.27:1 no claro, ver
-//   spec-snowui-paleta-de-cores.md / contrast.spec.ts).
+// elemento.
 //
-// Achado real do review adversarial: o `label` original filtrava por
-// substring `target` (`input[value=`), que casaria com QUALQUER input com
-// atributo `value` em qualquer tela futura, mascarando um achado novo e
-// genuíno por coincidência de forma de seletor. Corrigido para checar o
-// `html` renderizado do nó (`name="nome"`), que identifica o elemento real
-// e específico do bug, não um padrão genérico de seletor.
-type GapConhecido = { ruleId: string; soLight?: boolean } & (
+// [RESOLVIDO Story 9.1, achado do review adversarial] O único gap desta
+// lista (`color-contrast` em `.badge-pending`, ~3.27:1) só existia contra o
+// `--pending`/`--accent-foreground` do tema CLARO, removido nesta story
+// (tema único sempre escuro) -- contra a paleta escura atual o par já
+// passava (~12:1, ver `contrast.spec.ts` -> `accent-fg-on-pending`, sem
+// suspensão). Lista vazia (não removida) para preservar o mecanismo caso um
+// gap real e novo apareça no futuro.
+//
+// Achado real do review adversarial (Story 7.7): o `label` original
+// filtrava por substring `target` (`input[value=`), que casaria com
+// QUALQUER input com atributo `value` em qualquer tela futura, mascarando
+// um achado novo e genuíno por coincidência de forma de seletor. Corrigido
+// para checar o `html` renderizado do nó (`name="nome"`), que identifica o
+// elemento real e específico do bug, não um padrão genérico de seletor.
+type GapConhecido = { ruleId: string } & (
   | { targetIncludes: string }
   | { htmlIncludes: string }
 );
 
-const GAPS_CONHECIDOS: GapConhecido[] = [
-  { ruleId: 'color-contrast', targetIncludes: 'badge-pending', soLight: true },
-];
+const GAPS_CONHECIDOS: GapConhecido[] = [];
 
 function noGapConhecido(node: { target: unknown[]; html: string }, gap: GapConhecido): boolean {
   if ('targetIncludes' in gap) {
@@ -52,15 +56,10 @@ function noGapConhecido(node: { target: unknown[]; html: string }, gap: GapConhe
   return node.html.includes(gap.htmlIncludes);
 }
 
-function semGapsConhecidos(
-  violacoes: import('axe-core').AxeResults['violations'],
-  colorScheme: 'light' | 'dark',
-) {
+function semGapsConhecidos(violacoes: import('axe-core').AxeResults['violations']) {
   return violacoes
     .map((v) => {
-      const gapsDaRegra = GAPS_CONHECIDOS.filter(
-        (g) => g.ruleId === v.id && (!g.soLight || colorScheme === 'light'),
-      );
+      const gapsDaRegra = GAPS_CONHECIDOS.filter((g) => g.ruleId === v.id);
       if (gapsDaRegra.length === 0) {
         return v;
       }
@@ -109,7 +108,6 @@ for (const { path, label } of ROTAS) {
       const resultadoAxe = await new AxeBuilder({ page }).analyze();
       const violacoesBloqueantes = semGapsConhecidos(
         resultadoAxe.violations.filter((v) => IMPACTOS_BLOQUEANTES.has(v.impact ?? '')),
-        colorScheme,
       );
 
       expect(

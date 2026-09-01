@@ -2,6 +2,22 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
+/* Tema único, sempre escuro (Story 9.1 -- spec-9-1-tokens-chrome-e-
+   dashboard.md) -- o produto deixou de ter um tema claro condicional a
+   `prefers-color-scheme`. `.dark` fica fixa em `<html>` (ver app/layout.tsx),
+   nunca alternada por preferência de SO/toggle (nenhum existe). NÃO é
+   infraestrutura especulativa: os componentes shadcn vendorizados já usam
+   classes utilitárias `dark:` de verdade (`components/ui/card.tsx`:
+   `dark:bg-[var(--surface)]`; `components/ui/button.tsx`:
+   `dark:bg-input/30`; `lancamentos-view.tsx`: `dark:bg-[var(--highlight)]!`)
+   -- sem este `@custom-variant`, o Tailwind v4 resolveria `dark:` de volta
+   para `@media (prefers-color-scheme: dark)` (o comportamento padrão do
+   framework), reabrindo silenciosamente o tema claro condicional que esta
+   story removeu. Este arquivo (globals.css) em si não usa `dark:` porque é
+   CSS artesanal em `@layer base`, não classes utilitárias -- mas o namespace
+   precisa existir para o resto do app. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-primary: var(--accent);
   --color-primary-foreground: var(--accent-foreground);
@@ -43,7 +59,11 @@
      sem camada indireta de --sidebar-* cru em :root/.dark. O CLI adiciona
      por padrão valores hex/oklch fixos aqui -- nunca aceitos, ver
      spec-7-3-shell-sidebar-corte-atomico.md > Design Notes. */
-  --color-sidebar: var(--background);
+  /* Story 9.1 -- era var(--background). Tema único introduz uma superfície
+     própria pro chrome de navegação (--surface-sidebar), distinta do fundo
+     de página E do --surface de card, reforçando "chrome fixo" vs.
+     "conteúdo" na escala de elevação (background < sidebar < card). */
+  --color-sidebar: var(--surface-sidebar);
   --color-sidebar-foreground: var(--foreground);
   --color-sidebar-primary: var(--accent);
   --color-sidebar-primary-foreground: var(--accent-foreground);
@@ -83,30 +103,102 @@
    exatamente o papel que este CSS já cumpre semanticamente. */
 @layer base {
 
+/* Tema único, sempre escuro (Story 9.1) -- "Fintech vibrante & escuro"
+   (DESIGN.md rodada 15). Estes valores eram antes o bloco
+   `@media (prefers-color-scheme: dark) { :root { ... } }`, condicional à
+   preferência de SO; agora são O :root do produto, incondicional, porque
+   `.dark` fica sempre fixa em `<html>` (ver app/layout.tsx). O antigo `:root`
+   claro (fundo branco) e o antigo bloco `@media` foram REMOVIDOS -- nenhum
+   resquício de tema claro sobrevive neste arquivo. Todos os pares abaixo
+   foram reverificados nesta story (luminância relativa WCAG 2.1,
+   `contrastRatio()` de e2e/lib/wcag-contrast.ts, script Node descartável) --
+   nenhum valor do esboço de baixa fidelidade foi portado sem essa prova. */
 :root {
-  --background: #ffffff;
-  --foreground: #1a1f2b;
-  --muted-foreground: #5b6472;
-  --surface: #f9f9fa;
-  --border: #e2e5ea;
-  --accent: #000000;
-  --accent-hover: #262626;
-  --accent-foreground: #ffffff;
-  /* #e00000 (era #ff3b30, depois #ed0d00 num pass anterior) -- o pass
-     anterior só verificou contraste contra #ffffff (4,51:1, ok), mas
-     `.alert-error`/`.btn-danger-outline` também renderizam dentro de
-     `<li className="card">`, ou seja, sobre --surface (#f9f9fa), onde
-     #ed0d00 caía para 4,28:1 (abaixo do mínimo). Escurecido mais um pouco
-     (mantendo H=0/S=100%) até 4,79:1 contra --surface e 5,04:1 contra
-     --background -- o par mais restritivo (surface) manda. */
-  --danger: #e00000;
-  /* #d07900 (era #ff9500) -- escurecido o MÍNIMO necessário para que o
-     contraste do texto branco (--accent-foreground) sobre este fundo não
-     regredisse em relação ao valor antigo pré-SnowUI (#b8860b, ~3,25:1):
-     novo valor fica em ~3,27:1, ou seja, ligeiramente melhor que o antigo,
-     não pior. Não atinge 4.5:1 pleno -- gap pré-existente, ver
-     deferred-work.md. */
-  --pending: #d07900;
+  /* #14141C (era #333333) -- "Fintech vibrante & escuro", herdado do esboço
+     aprovado no canvas de design. Fundo mais escuro que o anterior --
+     aumenta (não reduz) a folga de contraste de todo texto/borda que já
+     passava contra o #333333 antigo. */
+  --background: #14141C;
+  /* Inalterado -- 16.03:1 contra o novo --background (era 7.76:1 contra o
+     #333333 antigo), folga só aumentou. */
+  --foreground: #edf0f5;
+  /* Inalterado -- reverificado contra o novo --surface (#1E1E2A, mais
+     escuro que o #464646 antigo): 10.12:1 (era 5.80:1), e 11.25:1 contra o
+     novo --background (era 7.76:1). Ambos os fundos ficaram mais escuros,
+     então o contraste só melhorou -- nenhum ajuste necessário. */
+  --muted-foreground: #c6cbd4;
+  /* #1E1E2A (era #464646) -- "Fintech vibrante & escuro", superfície
+     elevada de `.card`. Mais escura que o fundo antigo inteiro, então toda a
+     matriz que dependia dela (--accent, --border, --danger, --muted-
+     foreground, category-color-*) foi reverificada do zero contra este
+     valor nesta story -- não é recalibração isolada. */
+  --surface: #1E1E2A;
+  /* Superfície NOVA (Story 9.1), distinta de --surface -- exclusiva do
+     chrome de navegação (sidebar), entre --background e --surface na escala
+     de elevação (background < sidebar < card). Ver `--color-sidebar` em
+     `@theme inline` acima e `.sidebar { background }` abaixo.
+     foreground sobre este fundo: 15.25:1; border sobre este fundo: 5.60:1 --
+     ambos folgados acima do mínimo (4.5:1 texto / 3:1 elemento gráfico). */
+  --surface-sidebar: #191924;
+  /* Inalterado -- reverificado contra o novo --surface (#1E1E2A): 5.30:1
+     (era 3.03:1 contra o #464646 antigo) e 5.89:1 contra o novo --background
+     (era 4.06:1). Fundo mais escuro = folga maior, não menor -- nenhum
+     ajuste necessário. */
+  --border: #929292;
+  /* #8B7CFA (era #adadfb) -- "Fintech vibrante & escuro", mesma família de
+     roxo, mais saturado/escuro. Risco identificado no planejamento (Winston/
+     Sally): por ser mais escuro, poderia não passar mais >=4.5:1 com texto
+     preto, exigindo inverter --accent-foreground para branco (efeito
+     cascata em badge-pending/category-icon/sidebar). Verificado nesta
+     story: preto sobre #8B7CFA = 6.36:1 (passa, folga real), branco sobre
+     #8B7CFA = 3.30:1 (falharia o mínimo de texto) -- a inversão NÃO é
+     necessária, --accent-foreground continua preto abaixo. */
+  --accent: #8B7CFA;
+  /* #A190FC (era #c2c2fd) -- leve clareamento do novo --accent, mesmo
+     princípio do valor anterior (ESTIMADO, sem par de texto direto que
+     exija verificação own -- botão hover mantém --accent-foreground preto,
+     já verificado: preto sobre #A190FC = 7.91:1, folgado). */
+  --accent-hover: #A190FC;
+  /* Preto (#000000), inalterado -- ver nota em --accent acima: verificado
+     nesta story que a inversão para branco cogitada no planejamento NÃO é
+     necessária (preto seguem passando com folga, 6.36:1). Mantido para não
+     invalidar a reverificação já feita de badge-pending/category-icon
+     (ambos pareados com este token, ver comentário em category-color-1..6
+     abaixo). */
+  --accent-foreground: #000000;
+  /* Inalterado -- reverificado contra o novo --surface (#1E1E2A): 8.06:1
+     (era 4.62:1 contra o #464646 antigo) e 8.96:1 contra o novo --background
+     (era 6.18:1). Fundo mais escuro = folga maior -- nenhum ajuste
+     necessário. */
+  --danger: #ff9999;
+  /* Inalterado -- reverificado contra o novo --surface: 9.43:1 (era
+     implicitamente maior que o mínimo já antes) e 10.48:1 contra o novo
+     --background. Folgado nos dois fundos -- nenhum ajuste necessário. */
+  --pending: #ffb55b;
+  /* #332C48 (era #3f3b54) -- valor NOVO calibrado para esta story: o antigo
+     foi calculado contra os fundos claro-médios que não existem mais
+     (--background #333333/--surface #464646). Escolhido com o mesmo
+     princípio do valor anterior -- leve matiz de --accent (#8B7CFA, mesma
+     família de roxo-violeta: B>R>G), luminância relativa mais alta que
+     --surface (0.0297 vs 0.0137) para ler como destaque elevado, bem abaixo
+     do teto de 0.154 que ainda garantiria >=4.5:1 para --foreground.
+     Verificado: --foreground (#edf0f5) sobre este --highlight = 11.53:1,
+     muito acima do mínimo 4.5:1 -- folga generosa, nenhuma inversão de tom
+     necessária (o produto continua tendo um matiz de marca perceptível
+     aqui, não caiu para cinza neutro). */
+  --highlight: #332C48;
+  /* Paleta fechada do `category-icon` (spec-snowui-lancamentos-highlight-e-
+     icone-categoria.md) -- INALTERADA nesta story (herdada do modo escuro
+     anterior): já verificada contra `--accent-foreground` preto com folga
+     de 7.5-12.6:1, e --accent-foreground permanece preto (ver nota acima) --
+     não precisou recalcular do zero, só reconfirmar a suposição, o que foi
+     feito via script nesta story (mesmos valores abaixo). */
+  --category-color-1: #60a5fa; /* azul -- 8.26:1 contra preto */
+  --category-color-2: #22c55e; /* verde -- 9.22:1 contra preto */
+  --category-color-3: #fbbf24; /* âmbar -- 12.58:1 contra preto */
+  --category-color-4: #f87171; /* vermelho -- 7.59:1 contra preto */
+  --category-color-5: #2dd4bf; /* teal -- 11.29:1 contra preto */
+  --category-color-6: #a78bfa; /* violeta -- 7.72:1 contra preto */
   --radius: 10px;
   /* Exceção de largura escopada só a /lancamentos (spec-ux-lista-rolante-
      total-estatico) -- layout de 2 colunas precisa de mais espaço que o
@@ -117,116 +209,6 @@
   /* Largura fixa da sidebar em >=768px (spec-snowui-sidebar-shell.md,
      DESIGN.md rodada 10) -- substitui a nav horizontal sticky-top. */
   --sidebar-width: 240px;
-  /* Destaque de LEITURA passiva (card "Total combinado"), distinto de
-     --accent (reservado a ação: link/botão-primário/nav-ativo/foco). Par
-     claro/escuro ESTIMADO em DESIGN.md (rodada 10, sem amostragem real do
-     Figma para este papel) -- contraste verificado na implementação
-     (luminância relativa WCAG 2.1): texto plausível --foreground (#1a1f2b)
-     sobre este --highlight (#ede9fe) = 13.87:1, muito acima do mínimo
-     4.5:1 -- nenhum ajuste de tom necessário. */
-  --highlight: #ede9fe;
-  /* Paleta fechada do `category-icon` (spec-snowui-lancamentos-highlight-e-
-     icone-categoria.md) -- 6 cores, cada uma redefinida no bloco dark
-     abaixo (mesma convenção do arquivo: uma propriedade por papel, não um
-     par de variáveis com sufixo `-dark`). `lib/categoria-cor.ts` mapeia
-     nome de categoria (texto livre) -> índice 0..5 por hash determinístico,
-     nunca por escolha manual de hex por categoria. Modo claro usa tons
-     saturados/escuros (mesmo padrão de --danger/--pending) porque o texto
-     da inicial usa `--accent-foreground` (branco no claro, preto no
-     escuro) -- reaproveitado de propósito: já é exatamente o token
-     "texto sobre preenchimento sólido que troca de cor por modo", sem
-     precisar duplicar essa lógica de flip num token novo. Todos os 6 pares
-     abaixo foram verificados (luminância relativa WCAG 2.1) e ficam
-     >=4.5:1 contra o `--accent-foreground` do respectivo modo. */
-  --category-color-1: #2563eb; /* azul -- 5.16:1 contra branco */
-  --category-color-2: #15803d; /* verde -- 5.01:1 contra branco */
-  --category-color-3: #b45309; /* âmbar -- 5.02:1 contra branco */
-  --category-color-4: #dc2626; /* vermelho -- 4.83:1 contra branco */
-  --category-color-5: #0f766e; /* teal -- 5.48:1 contra branco */
-  --category-color-6: #7c3aed; /* violeta -- 5.70:1 contra branco */
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #333333;
-    --foreground: #edf0f5;
-    /* #c6cbd4 (era #9aa3b2) -- RE-verificado de novo contra o --surface FINAL
-       desta rodada (#464646, mais escuro que o #565656 do pass anterior):
-       5,80:1 contra --surface e 7,76:1 contra --background, ambos folgados
-       (o valor calibrado para o #565656 anterior continua válido porque o
-       novo --surface é mais escuro, não mais claro -- mais contraste, não
-       menos). Luminância continua bem abaixo de --foreground (0,59 vs
-       0,87), então ainda lê como texto secundário/"muted". */
-    --muted-foreground: #c6cbd4;
-    /* --surface-dark resolvido como incógnita de um sistema, não ajustado
-       isoladamente (bad_spec repair pass 2): #adadfb (--accent-dark, FIXO,
-       aprovado pelo usuário) precisa de >=4,5:1 de texto sobre --surface, e
-       esse contraste PIORA conforme --surface clareia. #565656 (valor do
-       pass anterior, escolhido só para ficar distinguível de --background)
-       deixava --accent-dark/--badge-repasse em ~3,54:1 (falha) e
-       --danger-dark (#ff6a6a, valor de um pass anterior) em ~3,38:1 (falha
-       de texto 4,5:1, mas passa o mínimo de borda 3:1). #464646 é o cinza
-       mais CLARO
-       (varredura completa, passo de 1 em 256) que ainda mantém --accent-dark
-       em >=4,5:1 (4,56:1 exato -- um passo acima, #474747, já cai para
-       4,49:1). Trade-off aceito e documentado: isso deixa --surface só a
-       1,34:1 de --background (menos "nitidamente distinguível" que os
-       1,72:1 do pass anterior), mas ainda MELHOR que o baseline pré-SnowUI
-       (--surface #12151c vs --background #0b0d12 = 1,06:1, commit
-       7c464ef) -- não regride, só não atinge o ideal de ~3:1 porque
-       --accent-dark (fixo) consome parte da folga de luminância disponível. */
-    --surface: #464646;
-    /* #929292 (era #7c7f85) -- reverificado contra o --surface FINAL desta
-       rodada e encontrada uma falha que nenhum pass anterior tinha checado:
-       --border só tinha sido validado contra --background (~3,15:1, ok),
-       nunca contra --surface, onde `.card`/`.titular-badge`/`.icon-button`
-       de fato desenham a borda do outro lado. Contra o --surface antigo
-       (#565656) já falhava (1,83:1); contra o novo (#464646) melhora mas
-       ainda falha (2,35:1) -- abaixo do mínimo 3:1 de elemento gráfico.
-       Clareado até 3,03:1 contra --surface (e 4,06:1 contra --background,
-       folgado) -- mesmo padrão de rigor aplicado ao resto da matriz. */
-    --border: #929292;
-    --accent: #adadfb;
-    --accent-hover: #c2c2fd;
-    /* Preto (#000000) é intencional aqui, não um erro: o SnowUI inverte os
-       papéis Black/White de --accent-foreground por modo (branco no claro,
-       preto no escuro, já que --accent-dark é um roxo-claro). Não
-       "corrigir" de volta para branco sem esse contexto. */
-    --accent-foreground: #000000;
-    /* #ff9999 (era #ff4747, depois #ff6a6a num pass anterior) -- o pass
-       anterior só verificou --danger-dark contra --background (4,53:1, ok),
-       mas `.btn-danger-outline` também renderiza dentro de
-       `<li className="card">`, ou seja, sobre --surface. Contra o
-       --surface FINAL desta rodada (#464646), #ff6a6a ficava em ~3,38:1
-       (falha só o mínimo de texto 4,5:1; passava o de borda 3:1). CLAREADO mais
-       (mantendo H=0/S=100%, mesmo caminho do pass anterior -- escurecer não
-       é matematicamente viável contra um fundo já escuro) até 4,62:1 contra
-       --surface e 6,18:1 contra --background -- o par mais restritivo
-       (surface, por ser mais claro) manda. */
-    --danger: #ff9999;
-    --pending: #ffb55b;
-    /* Par escuro de --highlight (ver :root acima) -- luminância posicionada
-       entre --background (#333333) e --surface (#464646) com leve matiz
-       roxo (família de --accent, #adadfb), sem ser o mesmo valor.
-       Contraste verificado na implementação: texto plausível
-       --foreground (#edf0f5) sobre este --highlight (#3f3b54) = 9.36:1,
-       muito acima do mínimo 4.5:1 -- nenhum ajuste de tom necessário. */
-    --highlight: #3f3b54;
-    /* Par escuro da paleta de `category-icon` (ver :root acima) -- tons
-       claros/pastel (mesmo padrão de --danger-dark/--pending-dark, que
-       também clareiam no modo escuro), pareados com `--accent-foreground`
-       preto neste modo. Verificados: todos >=4.5:1 contra preto (folga
-       generosa, 7.5:1 a 12.6:1) -- a maior folga aqui (vs. o mínimo
-       apertado de alguns pares acima) é intencional: pastéis mais claros
-       legíveis sobre um círculo pequeno importam mais que economizar
-       saturação. */
-    --category-color-1: #60a5fa; /* azul -- 8.26:1 contra preto */
-    --category-color-2: #22c55e; /* verde -- 9.22:1 contra preto */
-    --category-color-3: #fbbf24; /* âmbar -- 12.58:1 contra preto */
-    --category-color-4: #f87171; /* vermelho -- 7.59:1 contra preto */
-    --category-color-5: #2dd4bf; /* teal -- 11.29:1 contra preto */
-    --category-color-6: #a78bfa; /* violeta -- 7.72:1 contra preto */
-  }
 }
 
 html {
@@ -286,17 +268,40 @@ select option:disabled {
   color: color-mix(in srgb, var(--foreground) 50%, transparent);
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+/* Incondicional (Story 9.1) -- era `@media (prefers-color-scheme: dark)`.
+   Tema único sempre escuro: o navegador deve sempre usar os widgets nativos
+   (scrollbar, `<select>`, etc.) no esquema escuro, independente da
+   preferência de SO. */
+html {
+  color-scheme: dark;
 }
 
+/* Story 9.1 -- 2a família tipográfica (Space Grotesk, `next/font/google` em
+   app/layout.tsx), escopada SOMENTE a título/`valor-destaque` (nenhuma outra
+   regra do arquivo ganha `--font-space-grotesk`). Cobre `.page-title` e os
+   `CardTitle asChild` que renderizam `<h1>`/`<h2>` reais (Story 7.5) --
+   corpo/rótulos/hints continuam `--font-geist-sans`, sem exceção. */
 h1,
 h2,
 h3 {
+  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   font-weight: 700;
   letter-spacing: -0.01em;
+}
+
+/* Story 9.1 -- valores monetários de DESTAQUE (cards de resumo/total, ex.
+   "Gastos de {mês}" no dashboard) -- não se aplica a cada linha individual
+   de listas densas (/lancamentos), onde legibilidade por varredura vertical
+   importa mais que destaque tipográfico (essas continuam no tamanho de
+   corpo padrão). `font-variant-numeric: tabular-nums` é requisito
+   OBRIGATÓRIO, não estético -- sem ele os algarismos proporcionais da fonte
+   geométrica desalinham colunas de valores em cards com múltiplos números
+   lado a lado. */
+.valor-destaque {
+  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 2.25rem;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Sidebar (spec-snowui-sidebar-shell.md, DESIGN.md rodada 10) -- substitui
@@ -317,7 +322,9 @@ h3 {
   height: 100vh;
   padding: 1.5rem 1rem;
   border-right: 1px solid var(--border);
-  background: var(--background);
+  /* Story 9.1 -- era var(--background). Ver --surface-sidebar em :root
+     (mesmo token usado pelo <Sidebar> desktop via --color-sidebar). */
+  background: var(--surface-sidebar);
   overflow-y: auto;
 }
 
@@ -399,39 +406,26 @@ h3 {
 }
 
 /* Destaque de hover/ativo dedicado (bad_spec repair pass 1) -- NÃO usa
-   var(--surface): no modo claro --surface (#f9f9fa) fica visualmente quase
-   idêntico a --background (#ffffff), ~1.05:1 de contraste, tornando o
-   destaque praticamente invisível. rgba() sobre --foreground/--background
-   garante contraste visível independente da proximidade dos dois tokens.
-   0.08 (era 0.05, Story 8.1 -- intensificação pedida em DESIGN.md/EXPERIENCE.md
-   rodada 14) -- VERIFICAÇÃO DE CONTRASTE (luminância relativa WCAG 2.1):
-   texto var(--foreground) #1a1f2b sobre rgba(15,15,15,0.08) composto sobre
-   --background #ffffff (fundo real do <nav>, ver `.sidebar`) = ~236,236,236
-   = 13.99:1, folgado acima do mínimo 4.5:1 (o valor anterior, 0.05, já
-   passava com ainda mais folga -- texto quase-preto sobre fundo quase-branco
-   nunca fica perto do limite nesta paleta). */
+   var(--surface-sidebar) puro: rgba() sobre --foreground/fundo garante
+   contraste visível independente da proximidade dos dois tokens de cor.
+   Tema único, sempre escuro (Story 9.1) -- este era o par condicional a
+   `@media (prefers-color-scheme: dark)`; o par claro (rgba(15,15,15,0.08)
+   sobre --background branco) foi removido junto com o resto do tema claro,
+   ver Boundaries de spec-9-1-tokens-chrome-e-dashboard.md. VERIFICAÇÃO DE
+   CONTRASTE (luminância relativa WCAG 2.1, reconfirmada nesta story): texto
+   var(--foreground) #edf0f5 sobre rgba(255,255,255,0.1) composto sobre o
+   novo --surface-sidebar #191924 (fundo real do <nav>, ver `.sidebar`
+   acima) = ~48,48,58 = 11.42:1, folgado acima do mínimo 4.5:1. */
 .sidebar-nav-link:hover {
   color: var(--foreground);
-  background: rgba(15, 15, 15, 0.08);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .sidebar-nav-link.ativo {
   color: var(--foreground);
   border-left-color: var(--accent);
-  background: rgba(15, 15, 15, 0.08);
+  background: rgba(255, 255, 255, 0.1);
   font-weight: 600;
-}
-
-@media (prefers-color-scheme: dark) {
-  /* 0.1 (era 0.06, Story 8.1) -- VERIFICAÇÃO DE CONTRASTE: texto
-     var(--foreground) escuro #edf0f5 sobre rgba(255,255,255,0.1) composto
-     sobre --background escuro #333333 = ~71,71,71 = 8.14:1, acima do mínimo
-     4.5:1 (o valor anterior, 0.06, ficava em ~9.22:1 -- a intensificação
-     reduz a folga mas não chega perto de falhar). */
-  .sidebar-nav-link:hover,
-  .sidebar-nav-link.ativo {
-    background: rgba(255, 255, 255, 0.1);
-  }
 }
 
 /* Seletor de conta do casal -- puramente visual, rodapé da sidebar (ver
@@ -612,6 +606,71 @@ h3 {
   height: 0.85rem;
 }
 
+/* Mini barra de composição de gasto por categoria (Story 9.1,
+   spec-9-1-tokens-chrome-e-dashboard.md) -- ver
+   app/(app)/_components/composicao-categoria.tsx. ESTÁTICA por decisão
+   explícita do usuário: nenhuma regra `:hover`/`:focus` funcional aqui, de
+   propósito. Cor de cada segmento/ponto vem inline (`style`, `var(--
+   category-color-N)`) no componente, não destas classes -- aqui só
+   estrutura/layout. */
+.composicao-categoria {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-top: 1rem;
+}
+
+.composicao-categoria-barra {
+  display: flex;
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  overflow: hidden;
+  /* Vão entre segmentos visível mesmo quando um deles é bem estreito --
+     mesmo princípio do `gap` em `.sidebar-couple-avatars`, mas aqui como
+     contorno (não sobreposição): a cor de fundo do container aparece nas
+     frestas de 1px entre segmentos coloridos. */
+  background: var(--surface);
+}
+
+.composicao-categoria-segmento {
+  display: block;
+  height: 100%;
+  /* Piso de largura visível (achado do review adversarial, convergente entre
+     os 2 revisores) -- sem isto, uma categoria com fatia muito pequena do
+     total renderiza um segmento sub-pixel/invisível, discordando
+     visualmente da legenda abaixo (que sempre lista a categoria). Não
+     recalcula os demais percentuais -- o `flex-shrink` padrão do
+     container (`.composicao-categoria-barra`, `display:flex`) absorve a
+     diferença proporcionalmente entre TODOS os segmentos quando a soma dos
+     pisos ultrapassa 100%, preservando a ordem relativa sem lógica extra. */
+  min-width: 3px;
+}
+
+.composicao-categoria-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  list-style: none;
+}
+
+.composicao-categoria-legenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.composicao-categoria-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
 /* Seletor de ícone (grade de 8 botões: 7 ícones + "Nenhum") usado nos
    formulários de criar/editar categoria (icone-picker.tsx). `<fieldset>`
    sem borda própria -- o agrupamento visual já vem da grade abaixo, a
@@ -698,17 +757,18 @@ h3 {
    assistiva (estado nativo `checked` do `<input>`, sem depender de nenhuma
    cor/forma isolada). `:has()` já suportado nos engines-alvo do projeto
    (mesma baseline de `next@16`/React 19). */
+/* Tema único, sempre escuro (Story 9.1) -- era um par condicional a
+   `@media (prefers-color-scheme: dark)`; o par claro (rgba(15,15,15,0.05))
+   foi removido. VERIFICAÇÃO DE CONTRASTE (reconfirmada nesta story): texto
+   var(--foreground) #edf0f5 sobre rgba(255,255,255,0.06) composto sobre
+   --surface #1E1E2A (fundo mais comum deste form, dentro de um `Card`) =
+   12.07:1, e 13.82:1 composto sobre --background -- folgado nos dois casos,
+   acima do mínimo 4.5:1. */
 .icone-picker-option:has(.icone-picker-input:checked) {
   border-color: var(--accent);
   color: var(--foreground);
   font-weight: 600;
-  background: rgba(15, 15, 15, 0.05);
-}
-
-@media (prefers-color-scheme: dark) {
-  .icone-picker-option:has(.icone-picker-input:checked) {
-    background: rgba(255, 255, 255, 0.06);
-  }
+  background: rgba(255, 255, 255, 0.06);
 }
 
 /* Foco por teclado no `<input>` escondido precisa continuar visível --
@@ -1003,30 +1063,20 @@ h3 {
 /* Cards */
 
 /* [REVISADO 2026-07-22, rodada 10 -- ver DESIGN.md > Elevation & Depth]
-   Modo claro: fundo puro + sombra sutil substitui superfície+borda -- a
-   sombra é o mecanismo primário de profundidade, a borda fica redundante.
-   Modo escuro NÃO muda (ver override dentro do bloco
-   @media (prefers-color-scheme: dark) abaixo): sombra lê mal sobre um
-   fundo cinza-médio, então mantém superfície+borda, sem sombra -- decisão
-   deliberada por modo, não uma omissão. */
+   Esta classe `.card` (distinta do `Card` vendorizado shadcn em
+   components/ui/card.tsx, em uso real) está morta em produção desde o
+   Épico 7 -- zero `className="card"` no código hoje -- mantida só como
+   registro histórico do mecanismo de elevação. Tema único, sempre escuro
+   (Story 9.1): o par que só existia dentro de
+   `@media (prefers-color-scheme: dark)` (superfície + borda, sem sombra) é
+   agora o único mecanismo desta classe -- o par claro (fundo puro + sombra)
+   foi removido junto com o resto do tema claro. */
 .card {
-  background: var(--background);
-  border: none;
-  box-shadow:
-    0 1px 2px rgba(15, 15, 15, 0.06),
-    0 1px 1px rgba(15, 15, 15, 0.04);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: none;
   border-radius: var(--radius);
   padding: 1.25rem;
-}
-
-/* Modo escuro mantém o mecanismo anterior (superfície + borda, sem
-   sombra) -- ver nota acima e DESIGN.md > Elevation & Depth. */
-@media (prefers-color-scheme: dark) {
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    box-shadow: none;
-  }
 }
 
 /* Fallback de borda para modo de alto contraste (bad_spec repair pass 1) --

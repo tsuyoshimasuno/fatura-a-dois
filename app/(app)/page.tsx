@@ -3,10 +3,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { NOME_MES } from '@/lib/competencia';
 import { formatarValorEmReais } from '@/lib/moeda';
 import { listarCartoesPendentes } from '@/server/ingestao/mapear-cartao';
-import { obterResumoGastos } from '@/server/visualizacao/resumo-gastos';
+import { obterResumoGastos, type CategoriaResumo } from '@/server/visualizacao/resumo-gastos';
 import { obterComprometimentoLimiteMensal } from '@/server/parcelas/comprometimento-limite';
 import { projetarParcelasFuturas } from '@/server/parcelas/projetar-parcelas-futuras';
 import { listarLancamentosParaCorrecao } from '@/server/categorizacao/corrigir-categoria';
+import { ComposicaoCategoria } from './_components/composicao-categoria';
 
 // Mês seguinte ao informado, com virada de ano (`mes` 1-indexado) -- mesmo
 // princípio de `avancarCompetencia` em
@@ -15,6 +16,30 @@ import { listarLancamentosParaCorrecao } from '@/server/categorizacao/corrigir-c
 // story não autoriza modificar aquele arquivo para exportá-la.
 function proximaCompetencia(ano: number, mes: number): { ano: number; mes: number } {
   return mes === 12 ? { ano: ano + 1, mes: 1 } : { ano, mes: mes + 1 };
+}
+
+// Agrega `categorias` das duas pessoas por `categoriaId` para o componente
+// `<ComposicaoCategoria>` (Story 9.1) -- nenhuma query nova, só reduz o
+// campo `categorias` que `obterResumoGastos` já retorna por pessoa (cada
+// pessoa já vem com sua própria lista somada, ver
+// server/visualizacao/resumo-gastos.ts). Ordenado por totalCentavos desc
+// (maior fatia primeiro), mesmo critério já usado por `obterResumoGastos`
+// dentro de cada pessoa.
+function agregarCategoriasDoCasal(pessoas: { categorias: CategoriaResumo[] }[]): CategoriaResumo[] {
+  const porCategoria = new Map<number, CategoriaResumo>();
+
+  for (const pessoa of pessoas) {
+    for (const categoria of pessoa.categorias) {
+      const existente = porCategoria.get(categoria.categoriaId);
+      porCategoria.set(categoria.categoriaId, {
+        categoriaId: categoria.categoriaId,
+        nome: categoria.nome,
+        totalCentavos: (existente?.totalCentavos ?? 0) + categoria.totalCentavos,
+      });
+    }
+  }
+
+  return Array.from(porCategoria.values()).sort((a, b) => b.totalCentavos - a.totalCentavos);
 }
 
 export default async function Home() {
@@ -82,6 +107,14 @@ export default async function Home() {
 
   const totalCombinado = resumo.pessoas.reduce((soma, pessoa) => soma + pessoa.totalCentavos, 0);
 
+  // Story 9.1: dado para `<ComposicaoCategoria>` -- agregação pura, sem
+  // query nova (reduz o campo `categorias` que `obterResumoGastos` já
+  // retorna por pessoa). `temGastoCategorizado` decide se o componente é
+  // renderizado (Boundaries: omitir inteiro, sem placeholder, se nenhuma
+  // categoria tem gasto ainda -- ex. só pendentes).
+  const categoriasDoCasal = agregarCategoriasDoCasal(resumo.pessoas);
+  const temGastoCategorizado = categoriasDoCasal.some((categoria) => categoria.totalCentavos > 0);
+
   const proxima = proximaCompetencia(anoAtual, mesAtual);
   const totalProximoMes = competencias.find(
     (competencia) =>
@@ -130,13 +163,23 @@ export default async function Home() {
       ) : (
         <Card>
           <CardHeader>
+            {/* Story 9.1: h2 continua com o tamanho/section-title de sempre
+                (text-[22.5px]); só o VALOR ganha .valor-destaque (fonte
+                geométrica + tabular-nums) -- span dedicado, não o <h2>
+                inteiro, pra não aumentar o rótulo "Gastos de {mês}:" junto. */}
             <CardTitle asChild className="text-[22.5px] font-bold">
               <h2>
-                Gastos de {NOME_MES[mesAtual]}: {formatarValorEmReais(totalCombinado)}
+                Gastos de {NOME_MES[mesAtual]}: <span className="valor-destaque">{formatarValorEmReais(totalCombinado)}</span>
               </h2>
             </CardTitle>
           </CardHeader>
           <CardContent>
+            {/* Boundaries da spec-9-1: só renderizar a barra quando este
+                card já renderiza (fatura enviada + sem cartão pendente,
+                ramo garantido por já estarmos neste `else`) E há pelo menos
+                1 categoria com gasto -- caso contrário omitir o componente
+                inteiro, sem placeholder vazio. */}
+            {temGastoCategorizado && <ComposicaoCategoria categorias={categoriasDoCasal} />}
             {resumo.pendentes.itens.length > 0 && (
               <p className="hint" style={{ marginBottom: '0.75rem' }}>
                 {/* Pill reaproveitado de `.badge-pending`/`var(--pending)` (o

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -9,6 +9,14 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+// Story 9.1 -- 2a família tipográfica, escopada a título/valor-destaque
+// (ver `h1, h2, h3` e `.valor-destaque` em app/globals.css). Nunca via CDN --
+// next/font/google (mesmo padrão já usado para Geist Sans/Mono acima).
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
 });
 
@@ -23,7 +31,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html
+      lang="pt-BR"
+      // Tema único, sempre escuro (Story 9.1) -- classe `dark` FIXA, nunca
+      // condicional a `prefers-color-scheme` nem a um toggle (nenhum
+      // existe). Ver `@custom-variant dark` em app/globals.css.
+      className={`dark ${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable}`}
+    >
       <body>{children}</body>
     </html>
   );

@@ -3,15 +3,17 @@ import { test as authTest } from '../fixtures/auth';
 import { contrastRatio } from '../lib/wcag-contrast';
 
 // Checa os pares texto/fundo (e borda/fundo) documentados em app/globals.css
-// contra o mínimo WCAG AA aplicável, em claro e escuro, lendo os valores reais
-// resolvidos no DOM (getComputedStyle em :root) -- não hardcoding os hex aqui,
-// para que a suíte pegue drift de verdade se algum token mudar sem
-// reverificação de contraste (o gap que motivou o achado pré-existente
-// registrado em deferred-work.md > spec-snowui-paleta-de-cores.md).
+// contra o mínimo WCAG AA aplicável, lendo os valores reais resolvidos no DOM
+// (getComputedStyle em :root) -- não hardcoding os hex aqui, para que a
+// suíte pegue drift de verdade se algum token mudar sem reverificação de
+// contraste (o gap que motivou o achado pré-existente registrado em
+// deferred-work.md > spec-snowui-paleta-de-cores.md).
 //
-// Todos os tokens abaixo são globais (:root / @media prefers-color-scheme),
-// então qualquer rota pública serve para lê-los -- /login evita depender da
-// fixture de auth (e2e/fixtures/auth.ts) só para isto.
+// [ATUALIZADO Story 9.1] Todos os tokens abaixo são globais (:root) -- desde
+// a migração para tema único sempre escuro não existe mais `@media
+// prefers-color-scheme`, então qualquer rota pública serve para lê-los;
+// /login evita depender da fixture de auth (e2e/fixtures/auth.ts) só para
+// isto.
 
 type ParDeContraste = {
   id: string;
@@ -36,6 +38,23 @@ const PARES: ParDeContraste[] = [
   { id: 'muted-fg-on-surface', nome: 'muted-foreground sobre surface', fgVar: '--muted-foreground', bgVar: '--surface', minimo: 4.5 },
   { id: 'border-on-surface', nome: 'border sobre surface (elemento gráfico)', fgVar: '--border', bgVar: '--surface', minimo: 3.0 },
   { id: 'border-on-background', nome: 'border sobre background (elemento gráfico)', fgVar: '--border', bgVar: '--background', minimo: 3.0 },
+  // Story 9.1 -- token novo (--surface-sidebar), exclusivo do chrome de
+  // navegação (ver `--color-sidebar`/`.sidebar` em app/globals.css). Os
+  // testes autenticados de sidebar abaixo já cobrem estados compostos
+  // (hover/ativo, com camadas translúcidas); estes dois pares cobrem o
+  // token cru contra os textos/bordas mais prováveis de renderizar sobre
+  // ele em repouso (rótulo inativo/`--border` de separadores), sem
+  // depender de sessão autenticada.
+  { id: 'foreground-on-surface-sidebar', nome: 'foreground sobre surface-sidebar', fgVar: '--foreground', bgVar: '--surface-sidebar', minimo: 4.5 },
+  { id: 'border-on-surface-sidebar', nome: 'border sobre surface-sidebar (elemento gráfico)', fgVar: '--border', bgVar: '--surface-sidebar', minimo: 3.0 },
+  // Story 9.1 (achado do review adversarial) -- `--highlight` tem valor NOVO
+  // nesta story (era calibrado contra fundos claro-médios que não existem
+  // mais) e já é consumido em produção (card "Casal" de
+  // lancamentos-view.tsx, bg-[var(--highlight)]!), mas nunca tinha um `PARES`
+  // próprio -- só um comentário à mão em globals.css. Adicionado para que a
+  // suíte pegue drift de verdade nesse par, mesmo princípio de todos os
+  // outros tokens desta lista.
+  { id: 'foreground-on-highlight', nome: 'foreground sobre highlight (card "Casal")', fgVar: '--foreground', bgVar: '--highlight', minimo: 4.5 },
 ];
 
 const MODOS_DE_COR = ['light', 'dark'] as const;
@@ -50,11 +69,18 @@ const MODOS_DE_COR = ['light', 'dark'] as const;
 // Chaveado por `id` estável (não pelo `nome` em prosa, achado real do review
 // adversarial -- reescrever o rótulo legível não pode dessincronizar
 // silenciosamente esta lista da suíte).
-const GAPS_CONHECIDOS = new Set<string>([
-  'accent-fg-on-pending::light', // ~3.27:1, ver deferred-work.md
-  'border-on-surface::light', // ~1.20:1, ver deferred-work.md
-  'border-on-background::light', // ~1.26:1, ver deferred-work.md
-]);
+//
+// VAZIO desde a Story 9.1 (tema único, sempre escuro): os 3 gaps antigos
+// (`accent-fg-on-pending::light` ~3.27:1, `border-on-surface::light`
+// ~1.20:1, `border-on-background::light` ~1.26:1) existiam só no `:root`
+// claro, que foi REMOVIDO -- `app/globals.css` não tem mais nenhum branch
+// `prefers-color-scheme`, então os modos 'light'/'dark' emulados abaixo
+// agora leem os MESMOS valores de :root (o único tema) e os 3 pares
+// reverificados nesta story passam com folga (12.01:1, 5.30:1, 5.89:1
+// respectivamente) -- nenhum gap sobrevive à migração. Mantido como `Set`
+// vazio (não removido) para preservar o mecanismo caso um gap real e novo
+// apareça no futuro.
+const GAPS_CONHECIDOS = new Set<string>([]);
 
 // Mistura manual alpha-sobre-fundo -- `getComputedStyle` reporta a cor
 // especificada (`rgba(r,g,b,a)`), não o resultado já compositado contra o

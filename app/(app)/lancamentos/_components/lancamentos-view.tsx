@@ -390,13 +390,19 @@ export function LancamentosView({
               // `@layer utilities` do Card, mesma causa raiz do bug de
               // font-weight das Stories 7.6/7.8). Achado real do review
               // adversarial: sem `dark:` explícito, o `dark:bg-[var(--surface)]`
-              // do próprio `Card` (também `@layer utilities`, batelado no MESMO
-              // bloco `@media (prefers-color-scheme: dark)` que qualquer outra
-              // classe `dark:` do app) vencia silenciosamente em modo escuro --
-              // confirmado via `getComputedStyle` real (fundo caía pra
-              // `--surface` em vez de `--highlight`). `!` (important) nos dois
-              // lados, mesma técnica já usada na Story 7.6 para o mesmo tipo de
-              // ambiguidade de ordem entre duas classes `dark:`.
+              // do próprio `Card` (também `@layer utilities`) vencia
+              // silenciosamente em modo escuro -- confirmado via
+              // `getComputedStyle` real (fundo caía pra `--surface` em vez de
+              // `--highlight`). `!` (important) nos dois lados, mesma técnica
+              // já usada na Story 7.6 para o mesmo tipo de ambiguidade de
+              // ordem entre duas classes `dark:`. [REVERIFICADO Story 9.1]
+              // `dark:` deixou de ser gerado a partir de
+              // `@media (prefers-color-scheme: dark)` (ver `@custom-variant
+              // dark` em app/globals.css) -- o empate continua resolvido a
+              // favor de `--highlight` (confirmado via `getComputedStyle`
+              // real no card "Casal" após a migração), mas o mecanismo que
+              // decide a ordem agora é a ordem de geração das utilities do
+              // Tailwind, não mais o agrupamento por `@media`.
               <Card className="bg-[var(--highlight)]! dark:bg-[var(--highlight)]!">
                 <CardHeader>
                   <CardTitle asChild className="text-[22.5px] font-bold">
