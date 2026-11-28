@@ -414,3 +414,39 @@ button.mm-row__nome:focus-visible, .mm-cat-btn:focus-visible { outline: 2px soli
   .mm-row__dir { flex-direction: column-reverse; align-items: flex-end; gap: 4px; }
   .mm-row .mm-cat { white-space: nowrap; }
 }
+/* Cartões (CAR-01 a CAR-09) */
+.mm-pcard { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 20px; align-items: center; padding: 18px 20px; }
+.mm-plastic { height: 92px; border-radius: 12px; background: var(--plastic); color: var(--plastic-on); padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+.mm-plastic::after { content: ""; position: absolute; right: -30px; top: -30px; width: 100px; height: 100px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); }
+.mm-plastic__chip { width: 26px; height: 19px; border-radius: 4px; background: #c9b27a; }
+.mm-plastic__n { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.06em; font-size: 15px; }
+.mm-plastic--azul { background: var(--azul); color: var(--azul-on); }
+.mm-plastic--rosa { background: var(--rosa); color: var(--rosa-on); }
+.mm-pinfo b { font-size: 15px; }
+.mm-pinfo p { margin: 4px 0 0; color: var(--mut); font-size: 13px; }
+.mm-assign { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.mm-owners { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.mm-owner { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.mm-owner h2 { margin: 0; display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 700; flex-wrap: wrap; }
+.mm-owner h2 .mm-mut { font-weight: 500; font-size: 12.5px; margin-left: auto; }
+.mm-owner__list { list-style: none; margin: 0; padding: 0; display: flex; gap: 12px; flex-wrap: wrap; }
+.mm-owner__item { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.mm-owner__item .mm-plastic { width: 150px; height: 88px; }
+.mm-owner__item small { font-size: 12px; color: var(--mut); }
+.mm-owner__trocar { font: 700 12px var(--font-text); color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; }
+.mm-owner__trocar:hover { text-decoration: underline; }
+.mm-owner__trocar:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.mm-owner__vazio { margin: 0; color: var(--mut); font-size: 13px; }
+.mm-rej { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px; color: var(--mut); font-size: 13.5px; }
+.mm-dialog { border: 1px solid var(--rule); border-radius: var(--radius-card); background: var(--card); color: var(--ink); padding: 20px 22px; max-width: min(440px, calc(100vw - 32px)); }
+.mm-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.mm-dialog h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 19px; font-weight: 700; }
+.mm-dialog p { margin: 0 0 18px; font-size: 14px; color: var(--ink); }
+.mm-dialog__acoes { display: flex; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 767px) {
+  .mm-pcard { grid-template-columns: 1fr; }
+  .mm-pcard .mm-plastic { width: 150px; }
+  .mm-assign { justify-content: flex-start; }
+  .mm-owners { grid-template-columns: 1fr; }
+}

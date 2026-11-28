@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import { CalendarClock, CreditCard, Home, Receipt, Tag } from 'lucide-react';
 import { salvarTema } from '@/server/perfil/salvar-tema';
 import { BrandMark } from './marcadores';
+import { useToast } from './toast';
 
 // Navegação Meio a Meio (captures/inicio-claro.png, inicio-celular.png):
 // barra no topo com selos de pendência, "Enviar fatura" e o botão de tema no
@@ -22,7 +22,6 @@ const LINKS = [
 
 const MENSAGEM_FALHA_TEMA = 'Não foi possível salvar o tema. Ele vale só neste aparelho por enquanto.';
 const UM_ANO_EM_SEGUNDOS = 60 * 60 * 24 * 365;
-const DURACAO_AVISO_MS = 6000;
 
 function IconeLua() {
   return (
@@ -46,13 +45,7 @@ function IconeSol() {
 // aparelho e salva na conta (TEMA-03). Se salvar falhar, o tema fica e
 // aparece o aviso de TEMA-05.
 export function ThemeToggle() {
-  const [aviso, setAviso] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!aviso) return;
-    const timer = setTimeout(() => setAviso(null), DURACAO_AVISO_MS);
-    return () => clearTimeout(timer);
-  }, [aviso]);
+  const [toast, setAviso] = useToast();
 
   async function alternar() {
     const html = document.documentElement;
@@ -76,11 +69,7 @@ export function ThemeToggle() {
         <IconeLua />
         <IconeSol />
       </button>
-      {aviso && (
-        <div className="mm-toast" role="status">
-          {aviso}
-        </div>
-      )}
+      {toast}
     </>
   );
 }

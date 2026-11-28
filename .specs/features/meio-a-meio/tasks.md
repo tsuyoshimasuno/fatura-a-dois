@@ -647,7 +647,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T29: Cartões
+### T29: Cartões ✅
 
 **What**: Rebuild Cartões to the capture: pending with "É do/da [pessoa]", assigned cards by person with "Trocar dono" and confirmation, and rejected cards.
 **Where**: `app/(app)/cartoes/page.tsx`
@@ -657,9 +657,9 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Builds `.specs/features/meio-a-meio/captures/cartoes-claro.png` and `cartoes-escuro.png`
-- [ ] E2E for each listed requirement in `e2e/meio-a-meio/cartoes.spec.ts`
-- [ ] Gate check passes: full gate
+- [x] Builds `.specs/features/meio-a-meio/captures/cartoes-claro.png` and `cartoes-escuro.png`
+- [x] E2E for each listed requirement in `e2e/meio-a-meio/cartoes.spec.ts`
+- [x] Gate check passes: full gate
 
 **Tests**: e2e
 **Gate**: full
