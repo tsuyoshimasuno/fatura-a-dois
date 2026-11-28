@@ -76,3 +76,71 @@ export function mensagemSugestao(sugestao: Sugestao): string {
       return 'Nenhuma sugestão para esse nome. Escolha um ícone abaixo.';
   }
 }
+
+// As 7 chaves de ícone antigas e o ícone novo de cada uma (CAT-18).
+export const CHAVE_LEGADA: Record<string, Chave> = {
+  mercado: 'carrinho',
+  transporte: 'carro',
+  saude: 'coracao',
+  lazer: 'play',
+  moradia: 'casa',
+  contas: 'raio',
+  outro: 'etiqueta',
+};
+
+export type CategoriaParaMigrar = {
+  id: number;
+  nome: string;
+  icone: string | null;
+  iconeRevisar: boolean;
+  createdAt: Date;
+};
+
+export type IconePlanejado = { id: number; icone: Chave; revisar: boolean };
+
+function chaveValida(icone: string | null): Chave | null {
+  if (icone === null) return null;
+  if (Object.hasOwn(CHAVE_LEGADA, icone)) return CHAVE_LEGADA[icone];
+  return ICONES.some((item) => item.chave === icone) ? (icone as Chave) : null;
+}
+
+// CAT-16/CAT-17: em ordem de criação, cada categoria ativa mantém seu ícone
+// (chave antiga traduzida) se nenhuma anterior o tem. As demais (sem ícone,
+// chave desconhecida ou ícone repetido) recebem a sugestão do nome, ou o
+// primeiro ícone livre marcado para revisão. Um ícone que não muda mantém a
+// marcação atual, então rodar de novo não muda nada.
+export function planejarMigracaoIcones(categorias: readonly CategoriaParaMigrar[]): IconePlanejado[] {
+  const ordenadas = [...categorias].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id - b.id);
+  const usados = new Map<Chave, string>();
+  const plano = new Map<number, IconePlanejado>();
+
+  for (const categoria of ordenadas) {
+    const chave = chaveValida(categoria.icone);
+    if (chave === null || usados.has(chave)) continue;
+    usados.set(chave, categoria.nome);
+    plano.set(categoria.id, {
+      id: categoria.id,
+      icone: chave,
+      revisar: chave === categoria.icone ? categoria.iconeRevisar : false,
+    });
+  }
+
+  for (const categoria of ordenadas) {
+    if (plano.has(categoria.id)) continue;
+    const sugestao = sugerirIcone(categoria.nome, usados);
+    let icone: Chave;
+    let revisar = false;
+    if (sugestao.tipo === 'sugerido' || sugestao.tipo === 'alternativa') {
+      icone = sugestao.icone;
+    } else {
+      const livre = ICONES.find((item) => !usados.has(item.chave));
+      if (!livre) throw new Error('Mais de 24 categorias ativas: não há ícone livre.');
+      icone = livre.chave;
+      revisar = true;
+    }
+    usados.set(icone, categoria.nome);
+    plano.set(categoria.id, { id: categoria.id, icone, revisar });
+  }
+
+  return ordenadas.map((categoria) => plano.get(categoria.id)!);
+}

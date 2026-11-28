@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ICONES, mensagemSugestao, sugerirIcone, type Chave } from './icones';
+import {
+  CHAVE_LEGADA,
+  ICONES,
+  mensagemSugestao,
+  planejarMigracaoIcones,
+  sugerirIcone,
+  type CategoriaParaMigrar,
+  type Chave,
+} from './icones';
 
 const nenhumUsado = new Map<Chave, string>();
 
@@ -103,5 +111,103 @@ describe('sugerirIcone', () => {
 
   it('CAT-06: menos de 3 letras sem palavra-chave contida não sugere ("ca")', () => {
     expect(sugerirIcone('ca', nenhumUsado)).toEqual({ tipo: 'nenhum' });
+  });
+});
+
+function cat(id: number, nome: string, icone: string | null, dia: number, iconeRevisar = false): CategoriaParaMigrar {
+  return { id, nome, icone, iconeRevisar, createdAt: new Date(2026, 0, dia) };
+}
+
+describe('planejarMigracaoIcones', () => {
+  it('CAT-18: as 7 chaves antigas viram seus ícones novos', () => {
+    expect(CHAVE_LEGADA).toEqual({
+      mercado: 'carrinho',
+      transporte: 'carro',
+      saude: 'coracao',
+      lazer: 'play',
+      moradia: 'casa',
+      contas: 'raio',
+      outro: 'etiqueta',
+    });
+    const plano = planejarMigracaoIcones([
+      cat(1, 'Mercado', 'mercado', 1),
+      cat(2, 'Transporte', 'transporte', 2),
+      cat(3, 'Saúde', 'saude', 3),
+      cat(4, 'Lazer', 'lazer', 4),
+      cat(5, 'Moradia', 'moradia', 5),
+      cat(6, 'Contas', 'contas', 6),
+      cat(7, 'Outro', 'outro', 7),
+    ]);
+    expect(plano).toEqual([
+      { id: 1, icone: 'carrinho', revisar: false },
+      { id: 2, icone: 'carro', revisar: false },
+      { id: 3, icone: 'coracao', revisar: false },
+      { id: 4, icone: 'play', revisar: false },
+      { id: 5, icone: 'casa', revisar: false },
+      { id: 6, icone: 'raio', revisar: false },
+      { id: 7, icone: 'etiqueta', revisar: false },
+    ]);
+  });
+
+  it('CAT-16: uma categoria sem ícone recebe o ícone que o nome sugere', () => {
+    expect(planejarMigracaoIcones([cat(1, 'Pet', null, 1)])).toEqual([{ id: 1, icone: 'pata', revisar: false }]);
+  });
+
+  it('CAT-16: um ícone repetido fica com a categoria criada antes, e a posterior recebe a sugestão do nome', () => {
+    // A posterior vem primeiro no array e tem id menor: vale a data de criação.
+    const plano = planejarMigracaoIcones([cat(1, 'Farmácia', 'saude', 5), cat(2, 'Médico', 'saude', 2)]);
+    expect(plano).toEqual([
+      { id: 2, icone: 'coracao', revisar: false },
+      { id: 1, icone: 'remedio', revisar: false },
+    ]);
+  });
+
+  it('CAT-16: uma categoria com ícone válido o mantém mesmo que o nome de uma anterior sem ícone case com ele', () => {
+    const plano = planejarMigracaoIcones([cat(1, 'Supermercado', null, 1), cat(2, 'Feira', 'carrinho', 2)]);
+    expect(plano).toEqual([
+      { id: 1, icone: 'talheres', revisar: true },
+      { id: 2, icone: 'carrinho', revisar: false },
+    ]);
+  });
+
+  it('CAT-16/CAT-17: sem palavra-chave, recebe o primeiro ícone livre na ordem da biblioteca e fica marcada para revisão', () => {
+    const plano = planejarMigracaoIcones([cat(1, 'Mercado', 'mercado', 1), cat(2, 'Xyzw', null, 2)]);
+    expect(plano).toEqual([
+      { id: 1, icone: 'carrinho', revisar: false },
+      { id: 2, icone: 'talheres', revisar: true },
+    ]);
+  });
+
+  it('CAT-16/CAT-17: com o ícone casado ocupado e nenhum outro casando, recebe o primeiro livre e fica marcada', () => {
+    const plano = planejarMigracaoIcones([cat(1, 'Transporte', 'transporte', 1), cat(2, 'Uber', 'transporte', 2)]);
+    expect(plano).toEqual([
+      { id: 1, icone: 'carro', revisar: false },
+      { id: 2, icone: 'carrinho', revisar: true },
+    ]);
+  });
+
+  it('CAT-16: uma chave desconhecida é tratada como sem ícone', () => {
+    expect(planejarMigracaoIcones([cat(1, 'Pet', 'foguete', 1)])).toEqual([{ id: 1, icone: 'pata', revisar: false }]);
+  });
+
+  it('CAT-16: um segundo plano sobre o resultado do primeiro não muda nada', () => {
+    const inicial = [
+      cat(1, 'Mercado', 'mercado', 1),
+      cat(2, 'Supermercado', 'mercado', 2),
+      cat(3, 'Xyzw', null, 3),
+      cat(4, 'Pet', null, 4),
+    ];
+    const primeiro = planejarMigracaoIcones(inicial);
+    const aplicado = inicial.map((categoria) => {
+      const linha = primeiro.find((item) => item.id === categoria.id)!;
+      return { ...categoria, icone: linha.icone as string, iconeRevisar: linha.revisar };
+    });
+    expect(planejarMigracaoIcones(aplicado)).toEqual(primeiro);
+    expect(primeiro.filter((linha) => linha.revisar).map((linha) => linha.id)).toEqual([2, 3]);
+  });
+
+  it('CAT-16: sem ícone livre (mais de 24 categorias ativas) o plano falha em vez de repetir ícone', () => {
+    const categorias = Array.from({ length: 25 }, (_, i) => cat(i + 1, `Xyzw ${i}`, null, i + 1));
+    expect(() => planejarMigracaoIcones(categorias)).toThrow('Mais de 24 categorias ativas: não há ícone livre.');
   });
 });

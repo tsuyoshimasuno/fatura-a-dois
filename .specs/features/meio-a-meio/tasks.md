@@ -205,7 +205,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T7: Icon migration planner
+### T7: Icon migration planner ✅
 
 **What**: Add `CHAVE_LEGADA` and `planejarMigracaoIcones(categorias)` to `lib/meio-a-meio/icones.ts`.
 **Where**: `lib/meio-a-meio/icones.ts` (modify)
@@ -215,8 +215,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Unit tests: legacy mapping, a shared icon resolved by creation order, the free-icon fallback flags `revisar`, and a second plan changes nothing
-- [ ] Gate check passes: quick gate
+- [x] Unit tests: legacy mapping, a shared icon resolved by creation order, the free-icon fallback flags `revisar`, and a second plan changes nothing
+- [x] Gate check passes: quick gate
 
 **Tests**: unit
 **Gate**: quick
