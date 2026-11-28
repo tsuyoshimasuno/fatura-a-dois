@@ -325,7 +325,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T13: Theme resolution rule
+### T13: Theme resolution rule ✅
 
 **What**: `lib/meio-a-meio/tema.ts`: `resolverTema(cookie, salvo)`.
 **Where**: `lib/meio-a-meio/tema.ts`
@@ -335,8 +335,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Unit tests: cookie wins, saved next, null means "follow the device"
-- [ ] Gate check passes: quick gate
+- [x] Unit tests: cookie wins, saved next, null means "follow the device"
+- [x] Gate check passes: quick gate
 
 **Tests**: unit
 **Gate**: quick
