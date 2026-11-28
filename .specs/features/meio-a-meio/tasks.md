@@ -265,7 +265,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T10: Home rules
+### T10: Home rules ✅
 
 **What**: `lib/meio-a-meio/resumo.ts`: `topCategorias(pessoa, 3)` and `estadoInicio({totalLancamentos, pendentesCartoes})`.
 **Where**: `lib/meio-a-meio/resumo.ts`
@@ -275,8 +275,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Unit tests: ordering, fewer than 3 categories, each home state
-- [ ] Gate check passes: quick gate
+- [x] Unit tests: ordering, fewer than 3 categories, each home state
+- [x] Gate check passes: quick gate
 
 **Tests**: unit
 **Gate**: quick
