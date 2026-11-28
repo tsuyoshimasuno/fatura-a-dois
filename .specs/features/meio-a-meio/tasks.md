@@ -225,7 +225,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T8: Split rules
+### T8: Split rules ✅
 
 **What**: `lib/meio-a-meio/divisao.ts`: `percentuais`, `aplicarPreset`, `validarValorDivisao`.
 **Where**: `lib/meio-a-meio/divisao.ts`
@@ -235,8 +235,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Unit tests: rounding sums to 100, 0/0 case, each preset, bounds and the exact message
-- [ ] Gate check passes: quick gate
+- [x] Unit tests: rounding sums to 100, 0/0 case, each preset, bounds and the exact message
+- [x] Gate check passes: quick gate
 
 **Tests**: unit
 **Gate**: quick
