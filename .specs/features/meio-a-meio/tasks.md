@@ -465,7 +465,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T20: salvarTema
+### T20: salvarTema ✅
 
 **What**: A server action that saves `perfil.tema` and sets the `tema` cookie.
 **Where**: `server/perfil/salvar-tema.ts`
@@ -475,8 +475,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Integration test: a saved theme is read back for the account
-- [ ] Gate check passes: full gate
+- [x] Integration test: a saved theme is read back for the account
+- [x] Gate check passes: full gate
 
 **Tests**: integration
 **Gate**: full
