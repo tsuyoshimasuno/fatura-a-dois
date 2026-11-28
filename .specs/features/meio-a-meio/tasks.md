@@ -710,7 +710,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T32: Enviar fatura
+### T32: Enviar fatura ✅
 
 **What**: Rebuild the upload screen to the capture: month and year selects, a drop zone with the file name, the .xlsx check and the button.
 **Where**: `app/(app)/upload/page.tsx`
@@ -720,9 +720,9 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Builds `.specs/features/meio-a-meio/captures/enviar-fatura-claro.png` and `enviar-fatura-escuro.png`
-- [ ] E2E for ENV-03 and ENV-04 in `e2e/meio-a-meio/enviar-fatura.spec.ts`
-- [ ] Gate check passes: full gate
+- [x] Builds `.specs/features/meio-a-meio/captures/enviar-fatura-claro.png` and `enviar-fatura-escuro.png`
+- [x] E2E for ENV-03 and ENV-04 in `e2e/meio-a-meio/enviar-fatura.spec.ts`
+- [x] Gate check passes: full gate
 
 **Tests**: e2e
 **Gate**: full
