@@ -285,7 +285,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T11: Installment projection by person
+### T11: Installment projection by person ✅
 
 **What**: `lib/meio-a-meio/parcelas.ts`: `projetarPorPessoa(competencias, donoPorCartao, pessoas)` and `alturasBarras(totais, alturaMax)`.
 **Where**: `lib/meio-a-meio/parcelas.ts`
@@ -295,8 +295,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Unit tests: undivided goes to the owner, divided splits by the inherited amount, the amount is capped at the installment, and bars are proportional to the max
-- [ ] Gate check passes: quick gate
+- [x] Unit tests: undivided goes to the owner, divided splits by the inherited amount, the amount is capped at the installment, and bars are proportional to the max
+- [x] Gate check passes: quick gate
 
 **Tests**: unit
 **Gate**: quick
