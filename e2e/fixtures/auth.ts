@@ -1,59 +1,33 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { test as base, chromium, type BrowserContext, type Page } from '@playwright/test';
+import { test as base, type BrowserContext } from '@playwright/test';
+import { CONTA_TSUYOSHI, senhaTeste } from '../seed/contas-teste';
 
-// Perfil persistente do Chromium, fora do repo/git (ver .gitignore) -- contém
-// a sessão real de uma das 2 contas do casal, autenticada manualmente uma
-// única vez pelo usuário. A suíte NUNCA autentica sozinha contra o Supabase
-// Auth real (Boundaries -> Block If do spec-7-1-suite-qa-automatizada.md).
-export const USER_DATA_DIR = path.join(process.cwd(), '.playwright-profile');
+// A suíte roda contra o projeto Supabase de TESTE (playwright.config.ts carrega
+// `.env.test.local`), então pode entrar sozinha com a conta de teste do
+// Tsuyoshi pela tela de login real. Nunca usa contas de produção.
 
-function assertPerfilExiste(): void {
-  if (fs.existsSync(USER_DATA_DIR)) {
-    return;
-  }
+type EstadoSessao = Awaited<ReturnType<BrowserContext['storageState']>>;
 
-  throw new Error(
-    [
-      `Perfil persistente de autenticação não encontrado em: ${USER_DATA_DIR}`,
-      '',
-      'Esta suíte precisa de uma sessão real autenticada para testar as rotas de',
-      '/(app) -- e nunca autentica de forma autônoma contra o Supabase Auth real.',
-      '',
-      'Para resolver, rode uma vez (fora desta suíte):',
-      '  npx tsx scripts/playwright-login.mts',
-      'Isso abre uma janela Chromium real com este mesmo perfil -- faça login',
-      'manualmente com uma das contas do casal e feche a janela quando terminar.',
-      'Depois disso a sessão fica salva no perfil e esta suíte pode reaproveitá-la.',
-    ].join('\n'),
-  );
-}
+export const test = base.extend<object, { sessaoTsuyoshi: EstadoSessao }>({
+  // Entra uma vez por worker pela página /login e guarda a sessão.
+  sessaoTsuyoshi: [
+    async ({ browser }, use, workerInfo) => {
+      const context = await browser.newContext({ baseURL: workerInfo.project.use.baseURL });
+      const page = await context.newPage();
+      await page.goto('/login');
+      await page.getByLabel('E-mail').fill(CONTA_TSUYOSHI);
+      await page.getByLabel('Senha').fill(senhaTeste());
+      await page.getByRole('button', { name: 'Entrar' }).click();
+      await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 });
+      const estado = await context.storageState();
+      await context.close();
+      await use(estado);
+    },
+    { scope: 'worker' },
+  ],
 
-type Fixtures = {
-  context: BrowserContext;
-  page: Page;
-};
-
-// Padrão oficial do Playwright para reaproveitar uma sessão via perfil
-// persistente (https://playwright.dev/docs/auth#reuse-signed-in-state):
-// substitui os fixtures `context`/`page` padrão (que criariam um contexto
-// novo e deslogado) por um `launchPersistentContext` sobre o mesmo
-// userDataDir usado no login manual.
-export const test = base.extend<Fixtures>({
-  context: async ({}, use) => {
-    assertPerfilExiste();
-
-    const context = await chromium.launchPersistentContext(USER_DATA_DIR, {
-      headless: true,
-    });
-
-    await use(context);
-    await context.close();
-  },
-
-  page: async ({ context }, use) => {
-    const page = context.pages()[0] ?? (await context.newPage());
-    await use(page);
+  // Todo contexto do teste nasce com a sessão do Tsuyoshi.
+  storageState: async ({ sessaoTsuyoshi }, use) => {
+    await use(sessaoTsuyoshi);
   },
 });
 

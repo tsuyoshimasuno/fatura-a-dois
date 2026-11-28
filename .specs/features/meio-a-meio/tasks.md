@@ -101,7 +101,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T2: Point Playwright at the test project
+### T2: Point Playwright at the test project ✅
 
 **What**: Add `scripts/dev-test.mts` (loads `.env.test.local`, refuses without it, runs `next dev -p 3100`). Point `playwright.config.ts` at port 3100. Make the fixture sign in programmatically with the test accounts.
 **Where**: `scripts/dev-test.mts`
@@ -111,9 +111,9 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] `npx playwright test e2e/structural/auth.spec.ts` passes against the test project
-- [ ] Without `.env.test.local`, the run stops with "Crie .env.test.local com as chaves do projeto Supabase de teste."
-- [ ] Gate check passes: full gate
+- [x] `npx playwright test e2e/structural/auth.spec.ts` passes against the test project
+- [x] Without `.env.test.local`, the run stops with "Crie .env.test.local com as chaves do projeto Supabase de teste."
+- [x] Gate check passes: full gate
 
 **Tests**: e2e
 **Gate**: full
