@@ -385,7 +385,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T16: listarCategoriasComUso
+### T16: listarCategoriasComUso ✅
 
 **What**: Per category: icon, `revisar`, lançamento count and each person's amount in a competência.
 **Where**: `server/categorizacao/listar-categorias-com-uso.ts`
@@ -395,8 +395,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Integration tests against the seed, including a category with no lançamento
-- [ ] Gate check passes: full gate
+- [x] Integration tests against the seed, including a category with no lançamento
+- [x] Gate check passes: full gate
 
 **Tests**: integration
 **Gate**: full
