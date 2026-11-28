@@ -485,7 +485,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T21: Meio a Meio tokens and fonts
+### T21: Meio a Meio tokens and fonts ✅
 
 **What**: Rewrite `app/globals.css` tokens for light (`:root`), dark (`.dark`) and the device fallback, and switch fonts to Bricolage Grotesque and Figtree.
 **Where**: `app/globals.css`
@@ -495,8 +495,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Tokens match the capture's palette for both themes
-- [ ] Gate check passes: build gate
+- [x] Tokens match the capture's palette for both themes
+- [x] Gate check passes: build gate
 
 **Tests**: none
 **Gate**: build
@@ -1014,7 +1014,7 @@ Proof: run e2e | ✓ EDGE-04
 ## Handoff
 
 **Settled mid-build:** 2026-11-28. The user accepted the sub-agent batches, one worker per ~7-task batch, run in sequence: "ok para tudo". The user created the test Supabase project and asked me to create `.env.test.local` ("vc consegue criar o arquivo pra mim?"). I created a template; the user pastes the keys.
-**Dispatched:** Batch plan: one worker per phase, run in sequence. Batch 1 is Phase 1 (T1-T5), dispatched at HEAD `a2b090d` on 2026-11-28, returned at `7e2c370` with all done. Batch 2 is Phase 2 (T6-T13), dispatched at HEAD `7e2c370`, returned at `8334402` with all done. Batch 3 is Phase 3 (T14-T20), dispatched at HEAD `8334402`.
+**Dispatched:** Batch plan: one worker per phase, run in sequence. Batch 1 is Phase 1 (T1-T5), dispatched at HEAD `a2b090d` on 2026-11-28, returned at `7e2c370` with all done. Batch 2 is Phase 2 (T6-T13), dispatched at HEAD `7e2c370`, returned at `8334402` with all done. Batch 3 is Phase 3 (T14-T20), dispatched at HEAD `8334402`, returned at `94f49a3` with all done (seed now inserts the migrated icons; legacy picker keys mapped to new slugs; production rollout order 0013 → `scripts/migrar-icones-categorias.ts --env` → 0014 → deploy). Batch 4 is Phase 4 (T21-T26), dispatched at HEAD `94f49a3`.
 **Walked:** none
 
 ---

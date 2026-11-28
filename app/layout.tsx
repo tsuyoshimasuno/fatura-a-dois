@@ -1,23 +1,19 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
+import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Tipografia Meio a Meio (TEMA-01): Bricolage Grotesque em títulos e valores
+// de destaque, Figtree no resto. Auto-hospedadas pelo next/font no build.
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
+  weight: ["500", "700", "800"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
-});
-
-// Story 9.1 -- 2a família tipográfica, escopada a título/valor-destaque
-// (ver `h1, h2, h3` e `.valor-destaque` em app/globals.css). Nunca via CDN --
-// next/font/google (mesmo padrão já usado para Geist Sans/Mono acima).
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
-  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -36,7 +32,7 @@ export default function RootLayout({
       // Tema único, sempre escuro (Story 9.1) -- classe `dark` FIXA, nunca
       // condicional a `prefers-color-scheme` nem a um toggle (nenhum
       // existe). Ver `@custom-variant dark` em app/globals.css.
-      className={`dark ${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable}`}
+      className={`dark ${bricolage.variable} ${figtree.variable}`}
     >
       <body>{children}</body>
     </html>

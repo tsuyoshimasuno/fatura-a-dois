@@ -2,20 +2,11 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
-/* Tema único, sempre escuro (Story 9.1 -- spec-9-1-tokens-chrome-e-
-   dashboard.md) -- o produto deixou de ter um tema claro condicional a
-   `prefers-color-scheme`. `.dark` fica fixa em `<html>` (ver app/layout.tsx),
-   nunca alternada por preferência de SO/toggle (nenhum existe). NÃO é
-   infraestrutura especulativa: os componentes shadcn vendorizados já usam
-   classes utilitárias `dark:` de verdade (`components/ui/card.tsx`:
-   `dark:bg-[var(--surface)]`; `components/ui/button.tsx`:
-   `dark:bg-input/30`; `lancamentos-view.tsx`: `dark:bg-[var(--highlight)]!`)
-   -- sem este `@custom-variant`, o Tailwind v4 resolveria `dark:` de volta
-   para `@media (prefers-color-scheme: dark)` (o comportamento padrão do
-   framework), reabrindo silenciosamente o tema claro condicional que esta
-   story removeu. Este arquivo (globals.css) em si não usa `dark:` porque é
-   CSS artesanal em `@layer base`, não classes utilitárias -- mas o namespace
-   precisa existir para o resto do app. */
+/* Tema claro e escuro (meio-a-meio, TEMA-01/TEMA-04). `dark:` resolve pela
+   classe `.dark` em `<html>` (app/layout.tsx), nunca direto pela media query:
+   o layout carimba `.dark`/`.light` pelo cookie `tema` ou pelo tema salvo, e
+   sem nenhum dos dois um script inline copia `prefers-color-scheme` para a
+   classe antes da primeira pintura. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
@@ -103,112 +94,125 @@
    exatamente o papel que este CSS já cumpre semanticamente. */
 @layer base {
 
-/* Tema único, sempre escuro (Story 9.1) -- "Fintech vibrante & escuro"
-   (DESIGN.md rodada 15). Estes valores eram antes o bloco
-   `@media (prefers-color-scheme: dark) { :root { ... } }`, condicional à
-   preferência de SO; agora são O :root do produto, incondicional, porque
-   `.dark` fica sempre fixa em `<html>` (ver app/layout.tsx). O antigo `:root`
-   claro (fundo branco) e o antigo bloco `@media` foram REMOVIDOS -- nenhum
-   resquício de tema claro sobrevive neste arquivo. Todos os pares abaixo
-   foram reverificados nesta story (luminância relativa WCAG 2.1,
-   `contrastRatio()` de e2e/lib/wcag-contrast.ts, script Node descartável) --
-   nenhum valor do esboço de baixa fidelidade foi portado sem essa prova. */
+/* Paleta Meio a Meio (captures/meio-a-meio.html, `.mm`), claro em `:root` e
+   escuro em `.dark`. Azul e rosa são as cores das pessoas (PES-01), ligadas à
+   `perfil.cor` de cada conta (AD-010); são as únicas cores fortes do app.
+   - paper/card: fundo da página e dos cartões; ink/ink-on: texto, botão
+     principal e item ativo; mut: texto secundário; rule: linhas e bordas
+     de cartão; inb: borda de campo e botão de contorno; unk: "sem dono".
+   - tile/tile-ink: quadrado neutro do ícone de categoria; hatch: hachura de
+     sem dono; edit: linha em edição; seg: controle segmentado.
+   Sem classe em `<html>`, o bloco `prefers-color-scheme` aplica o escuro
+   (TEMA-04); `.light` explícita vence a preferência do aparelho. */
 :root {
-  /* #14141C (era #333333) -- "Fintech vibrante & escuro", herdado do esboço
-     aprovado no canvas de design. Fundo mais escuro que o anterior --
-     aumenta (não reduz) a folga de contraste de todo texto/borda que já
-     passava contra o #333333 antigo. */
-  --background: #14141C;
-  /* Inalterado -- 16.03:1 contra o novo --background (era 7.76:1 contra o
-     #333333 antigo), folga só aumentou. */
-  --foreground: #edf0f5;
-  /* Inalterado -- reverificado contra o novo --surface (#1E1E2A, mais
-     escuro que o #464646 antigo): 10.12:1 (era 5.80:1), e 11.25:1 contra o
-     novo --background (era 7.76:1). Ambos os fundos ficaram mais escuros,
-     então o contraste só melhorou -- nenhum ajuste necessário. */
-  --muted-foreground: #c6cbd4;
-  /* #1E1E2A (era #464646) -- "Fintech vibrante & escuro", superfície
-     elevada de `.card`. Mais escura que o fundo antigo inteiro, então toda a
-     matriz que dependia dela (--accent, --border, --danger, --muted-
-     foreground, category-color-*) foi reverificada do zero contra este
-     valor nesta story -- não é recalibração isolada. */
-  --surface: #1E1E2A;
-  /* Superfície NOVA (Story 9.1), distinta de --surface -- exclusiva do
-     chrome de navegação (sidebar), entre --background e --surface na escala
-     de elevação (background < sidebar < card). Ver `--color-sidebar` em
-     `@theme inline` acima e `.sidebar { background }` abaixo.
-     foreground sobre este fundo: 15.25:1; border sobre este fundo: 5.60:1 --
-     ambos folgados acima do mínimo (4.5:1 texto / 3:1 elemento gráfico). */
-  --surface-sidebar: #191924;
-  /* Inalterado -- reverificado contra o novo --surface (#1E1E2A): 5.30:1
-     (era 3.03:1 contra o #464646 antigo) e 5.89:1 contra o novo --background
-     (era 4.06:1). Fundo mais escuro = folga maior, não menor -- nenhum
-     ajuste necessário. */
-  --border: #929292;
-  /* #8B7CFA (era #adadfb) -- "Fintech vibrante & escuro", mesma família de
-     roxo, mais saturado/escuro. Risco identificado no planejamento (Winston/
-     Sally): por ser mais escuro, poderia não passar mais >=4.5:1 com texto
-     preto, exigindo inverter --accent-foreground para branco (efeito
-     cascata em badge-pending/category-icon/sidebar). Verificado nesta
-     story: preto sobre #8B7CFA = 6.36:1 (passa, folga real), branco sobre
-     #8B7CFA = 3.30:1 (falharia o mínimo de texto) -- a inversão NÃO é
-     necessária, --accent-foreground continua preto abaixo. */
-  --accent: #8B7CFA;
-  /* #A190FC (era #c2c2fd) -- leve clareamento do novo --accent, mesmo
-     princípio do valor anterior (ESTIMADO, sem par de texto direto que
-     exija verificação own -- botão hover mantém --accent-foreground preto,
-     já verificado: preto sobre #A190FC = 7.91:1, folgado). */
-  --accent-hover: #A190FC;
-  /* Preto (#000000), inalterado -- ver nota em --accent acima: verificado
-     nesta story que a inversão para branco cogitada no planejamento NÃO é
-     necessária (preto seguem passando com folga, 6.36:1). Mantido para não
-     invalidar a reverificação já feita de badge-pending/category-icon
-     (ambos pareados com este token, ver comentário em category-color-1..6
-     abaixo). */
-  --accent-foreground: #000000;
-  /* Inalterado -- reverificado contra o novo --surface (#1E1E2A): 8.06:1
-     (era 4.62:1 contra o #464646 antigo) e 8.96:1 contra o novo --background
-     (era 6.18:1). Fundo mais escuro = folga maior -- nenhum ajuste
-     necessário. */
-  --danger: #ff9999;
-  /* Inalterado -- reverificado contra o novo --surface: 9.43:1 (era
-     implicitamente maior que o mínimo já antes) e 10.48:1 contra o novo
-     --background. Folgado nos dois fundos -- nenhum ajuste necessário. */
-  --pending: #ffb55b;
-  /* #332C48 (era #3f3b54) -- valor NOVO calibrado para esta story: o antigo
-     foi calculado contra os fundos claro-médios que não existem mais
-     (--background #333333/--surface #464646). Escolhido com o mesmo
-     princípio do valor anterior -- leve matiz de --accent (#8B7CFA, mesma
-     família de roxo-violeta: B>R>G), luminância relativa mais alta que
-     --surface (0.0297 vs 0.0137) para ler como destaque elevado, bem abaixo
-     do teto de 0.154 que ainda garantiria >=4.5:1 para --foreground.
-     Verificado: --foreground (#edf0f5) sobre este --highlight = 11.53:1,
-     muito acima do mínimo 4.5:1 -- folga generosa, nenhuma inversão de tom
-     necessária (o produto continua tendo um matiz de marca perceptível
-     aqui, não caiu para cinza neutro). */
-  --highlight: #332C48;
-  /* Paleta fechada do `category-icon` (spec-snowui-lancamentos-highlight-e-
-     icone-categoria.md) -- INALTERADA nesta story (herdada do modo escuro
-     anterior): já verificada contra `--accent-foreground` preto com folga
-     de 7.5-12.6:1, e --accent-foreground permanece preto (ver nota acima) --
-     não precisou recalcular do zero, só reconfirmar a suposição, o que foi
-     feito via script nesta story (mesmos valores abaixo). */
-  --category-color-1: #60a5fa; /* azul -- 8.26:1 contra preto */
-  --category-color-2: #22c55e; /* verde -- 9.22:1 contra preto */
-  --category-color-3: #fbbf24; /* âmbar -- 12.58:1 contra preto */
-  --category-color-4: #f87171; /* vermelho -- 7.59:1 contra preto */
-  --category-color-5: #2dd4bf; /* teal -- 11.29:1 contra preto */
-  --category-color-6: #a78bfa; /* violeta -- 7.72:1 contra preto */
+  --azul: #2443d6;
+  --azul-on: #ffffff;
+  --rosa: #d42a6b;
+  --rosa-on: #ffffff;
+  --paper: #fbfbf8;
+  --card: #ffffff;
+  --ink: #13151c;
+  --ink-on: #ffffff;
+  --mut: #5b5f6b;
+  --rule: #e7e7e1;
+  --unk: #9a9ea8;
+  --tile: #ecece6;
+  --tile-ink: #3f434c;
+  --hatch: #eceef1;
+  --edit: #f4f6ff;
+  --plastic: #1d1f27;
+  --plastic-on: #ffffff;
+  --seg: #ebebe5;
+  --inb: #cfd1d8;
+  --grid: #efefea;
+  --file: #1f7a46;
+  --danger: #b3261e;
+  --pending: #9a5800;
+  color-scheme: light;
+
+  /* Tokens antigos, apontados para a paleta nova enquanto as telas são
+     reconstruídas (fase 5 do meio-a-meio). */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --muted-foreground: var(--mut);
+  --surface: var(--card);
+  --surface-sidebar: var(--card);
+  --border: var(--inb);
+  --accent: var(--ink);
+  --accent-hover: var(--mut);
+  --accent-foreground: var(--ink-on);
+  --highlight: var(--edit);
+  --category-color-1: #60a5fa;
+  --category-color-2: #22c55e;
+  --category-color-3: #fbbf24;
+  --category-color-4: #f87171;
+  --category-color-5: #2dd4bf;
+  --category-color-6: #a78bfa;
+
+  /* Cartões com cantos de 16px; botões e controles são pílulas (TEMA-01). */
   --radius: 10px;
-  /* Exceção de largura escopada só a /lancamentos (spec-ux-lista-rolante-
-     total-estatico) -- layout de 2 colunas precisa de mais espaço que o
-     `.page` padrão (720px) do resto do produto. 1360px (não fluido) evita
-     tanto o espaço morto lateral em telas grandes quanto o esticamento
-     absurdo em ultra-wide. */
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --font-display: var(--font-bricolage), var(--font-figtree), ui-sans-serif, sans-serif;
+  --font-text: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --page-max-width-wide: 1360px;
-  /* Largura fixa da sidebar em >=768px (spec-snowui-sidebar-shell.md,
-     DESIGN.md rodada 10) -- substitui a nav horizontal sticky-top. */
   --sidebar-width: 240px;
+}
+
+.dark {
+  --azul: #4d6bfa;
+  --azul-on: #ffffff;
+  --rosa: #ff6fa5;
+  --rosa-on: #2a0715;
+  --paper: #121318;
+  --card: #1b1c22;
+  --ink: #eceef2;
+  --ink-on: #121318;
+  --mut: #9aa0ab;
+  --rule: #2a2c34;
+  --unk: #6f7480;
+  --tile: #262830;
+  --tile-ink: #d5d8de;
+  --hatch: #22242b;
+  --edit: #1c1f32;
+  --plastic: #2c2f3a;
+  --plastic-on: #eceef2;
+  --seg: #24262d;
+  --inb: #3a3d46;
+  --grid: #23252c;
+  --file: #2f9a5e;
+  --danger: #ff9999;
+  --pending: #ffb55b;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --azul: #4d6bfa;
+    --azul-on: #ffffff;
+    --rosa: #ff6fa5;
+    --rosa-on: #2a0715;
+    --paper: #121318;
+    --card: #1b1c22;
+    --ink: #eceef2;
+    --ink-on: #121318;
+    --mut: #9aa0ab;
+    --rule: #2a2c34;
+    --unk: #6f7480;
+    --tile: #262830;
+    --tile-ink: #d5d8de;
+    --hatch: #22242b;
+    --edit: #1c1f32;
+    --plastic: #2c2f3a;
+    --plastic-on: #eceef2;
+    --seg: #24262d;
+    --inb: #3a3d46;
+    --grid: #23252c;
+    --file: #2f9a5e;
+    --danger: #ff9999;
+    --pending: #ffb55b;
+    color-scheme: dark;
+  }
 }
 
 html {
@@ -223,7 +227,7 @@ body {
   flex-direction: column;
   color: var(--foreground);
   background: var(--background);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-text);
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -268,25 +272,14 @@ select option:disabled {
   color: color-mix(in srgb, var(--foreground) 50%, transparent);
 }
 
-/* Incondicional (Story 9.1) -- era `@media (prefers-color-scheme: dark)`.
-   Tema único sempre escuro: o navegador deve sempre usar os widgets nativos
-   (scrollbar, `<select>`, etc.) no esquema escuro, independente da
-   preferência de SO. */
-html {
-  color-scheme: dark;
-}
-
-/* Story 9.1 -- 2a família tipográfica (Space Grotesk, `next/font/google` em
-   app/layout.tsx), escopada SOMENTE a título/`valor-destaque` (nenhuma outra
-   regra do arquivo ganha `--font-space-grotesk`). Cobre `.page-title` e os
-   `CardTitle asChild` que renderizam `<h1>`/`<h2>` reais (Story 7.5) --
-   corpo/rótulos/hints continuam `--font-geist-sans`, sem exceção. */
+/* Bricolage Grotesque em títulos e valores de destaque; Figtree no resto
+   (TEMA-01). Fontes via next/font/google em app/layout.tsx. */
 h1,
 h2,
 h3 {
-  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 /* Story 9.1 -- valores monetários de DESTAQUE (cards de resumo/total, ex.
@@ -298,8 +291,8 @@ h3 {
    geométrica desalinham colunas de valores em cards com múltiplos números
    lado a lado. */
 .valor-destaque {
-  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-weight: 800;
   font-size: 2.25rem;
   font-variant-numeric: tabular-nums;
 }
