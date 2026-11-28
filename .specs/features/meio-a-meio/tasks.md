@@ -185,7 +185,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T6: Icon library and sugerirIcone
+### T6: Icon library and sugerirIcone ✅
 
 **What**: `lib/meio-a-meio/icones.ts`: the 24 icons with labels and keywords in library order, and `sugerirIcone(nome, usados)`.
 **Where**: `lib/meio-a-meio/icones.ts`
@@ -195,8 +195,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Unit tests 1:1 for CAT-02 to CAT-06, accent and case insensitive
-- [ ] Gate check passes: quick gate
+- [x] Unit tests 1:1 for CAT-02 to CAT-06, accent and case insensitive
+- [x] Gate check passes: quick gate
 
 **Tests**: unit
 **Gate**: quick
@@ -1014,7 +1014,7 @@ Proof: run e2e | ✓ EDGE-04
 ## Handoff
 
 **Settled mid-build:** 2026-11-28. The user accepted the sub-agent batches, one worker per ~7-task batch, run in sequence: "ok para tudo". The user created the test Supabase project and asked me to create `.env.test.local` ("vc consegue criar o arquivo pra mim?"). I created a template; the user pastes the keys.
-**Dispatched:** Batch plan: one worker per phase, run in sequence. Batch 1 is Phase 1 (T1-T5), dispatched at HEAD `a2b090d` on 2026-11-28.
+**Dispatched:** Batch plan: one worker per phase, run in sequence. Batch 1 is Phase 1 (T1-T5), dispatched at HEAD `a2b090d` on 2026-11-28, returned at `7e2c370` with all done. Batch 2 is Phase 2 (T6-T13), dispatched at HEAD `7e2c370`.
 **Walked:** none
 
 ---
