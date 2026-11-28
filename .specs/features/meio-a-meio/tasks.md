@@ -668,7 +668,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T30: Categorias
+### T30: Categorias ✅
 
 **What**: Rebuild Categorias to the capture: list with icon, count and person shares, "Revise o ícone", and the create and edit forms with the IconPicker.
 **Where**: `app/(app)/categorias/page.tsx`
@@ -678,9 +678,9 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Builds `.specs/features/meio-a-meio/captures/categorias-claro.png` and `categorias-escuro.png`
-- [ ] E2E for each listed requirement in `e2e/meio-a-meio/categorias.spec.ts`
-- [ ] Gate check passes: full gate
+- [x] Builds `.specs/features/meio-a-meio/captures/categorias-claro.png` and `categorias-escuro.png`
+- [x] E2E for each listed requirement in `e2e/meio-a-meio/categorias.spec.ts`
+- [x] Gate check passes: full gate
 
 **Tests**: e2e
 **Gate**: full

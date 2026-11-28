@@ -450,3 +450,22 @@ button.mm-row__nome:focus-visible, .mm-cat-btn:focus-visible { outline: 2px soli
   .mm-assign { justify-content: flex-start; }
   .mm-owners { grid-template-columns: 1fr; }
 }
+/* Categorias (CAT-01 a CAT-17) */
+.mm-body--estreito { max-width: 760px; }
+.mm-catlist { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.mm-crow { display: grid; grid-template-columns: 32px minmax(0, 1fr) 130px auto; gap: 12px; align-items: center; padding: 11px 18px; border-top: 1px solid var(--rule); }
+.mm-catlist > .mm-crow:first-child { border-top: 0; }
+.mm-crow__nome { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-width: 0; }
+.mm-crow__nome b { font-weight: 700; font-size: 14.5px; }
+.mm-crow__nome small { flex-basis: 100%; color: var(--mut); font-size: 12px; }
+.mm-revisar { font-size: 11px; font-weight: 700; color: var(--ink); border: 1.5px dashed var(--unk); border-radius: var(--radius-pill); padding: 0 7px; line-height: 17px; }
+.mm-crow--edit { display: block; padding: 0; background: var(--edit); }
+.mm-crow--edit .mm-newcat { background: transparent; }
+.mm-newcat { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.mm-newcat__linha { display: flex; gap: 8px; align-items: stretch; }
+.mm-newcat__linha .mm-inp { flex: 1; min-width: 0; }
+.mm-btn--lg { padding: 10px 18px; font-size: 14px; }
+@media (max-width: 480px) {
+  .mm-crow { grid-template-columns: 32px minmax(0, 1fr) auto; }
+  .mm-crow .mm-mini { grid-column: 2 / 3; grid-row: 2; }
+}

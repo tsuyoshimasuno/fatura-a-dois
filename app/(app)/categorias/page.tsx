@@ -1,28 +1,16 @@
-import { listarCategorias } from '@/server/categorizacao/gerenciar-categorias';
-import { CriarCategoriaForm } from './_components/criar-categoria-form';
-import { CategoriaItem } from './_components/categoria-item';
+import { NOME_MES } from '@/lib/competencia';
+import { listarCategoriasComUso } from '@/server/categorizacao/listar-categorias-com-uso';
+import { CategoriasView } from './_components/categorias-view';
 
 export default async function CategoriasPage() {
-  const categorias = await listarCategorias();
+  const agora = new Date();
+  const ano = agora.getFullYear();
+  const mes = agora.getMonth() + 1;
+  const categorias = await listarCategoriasComUso(ano, mes);
 
   return (
-    <main className="page">
-      <div className="page-header">
-        <h1 className="page-title">Categorias</h1>
-        <p className="page-subtitle">Categorias compartilhadas pelas duas contas do casal.</p>
-      </div>
-
-      <CriarCategoriaForm />
-
-      {categorias.length === 0 ? (
-        <p className="empty-state">Nenhuma categoria cadastrada ainda.</p>
-      ) : (
-        <ul className="card-list">
-          {categorias.map((item) => (
-            <CategoriaItem key={item.id} item={item} />
-          ))}
-        </ul>
-      )}
+    <main className="mm-body mm-body--estreito">
+      <CategoriasView categorias={categorias} mesCurto={NOME_MES[mes].slice(0, 3).toLowerCase()} />
     </main>
   );
 }
