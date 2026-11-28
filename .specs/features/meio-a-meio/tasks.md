@@ -525,7 +525,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T23: Person and category markers
+### T23: Person and category markers ✅
 
 **What**: `components/meio-a-meio/marcadores.tsx`: `PersonMarker`, `BrandMark`, `CategoryTile` and the 24 icon SVGs.
 **Where**: `components/meio-a-meio/marcadores.tsx`
@@ -535,8 +535,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Components match `captures/pecas-claro.png` and `captures/pecas-escuro.png`
-- [ ] Gate check passes: build gate
+- [x] Components match `captures/pecas-claro.png` and `captures/pecas-escuro.png`
+- [x] Gate check passes: build gate
 
 **Tests**: none
 **Gate**: build

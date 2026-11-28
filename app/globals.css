@@ -1,6 +1,7 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
+@import "../components/meio-a-meio/meio-a-meio.css" layer(components);
 
 /* Tema claro e escuro (meio-a-meio, TEMA-01/TEMA-04). `dark:` resolve pela
    classe `.dark` em `<html>` (app/layout.tsx), nunca direto pela media query:

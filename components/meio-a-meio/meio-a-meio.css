@@ -1,0 +1,93 @@
+/* Peças do Meio a Meio (captures/meio-a-meio.html), importadas por
+   app/globals.css na camada `components`: vencem o CSS antigo da camada
+   `base` (ex.: o estilo global de `button`) e ainda cedem aos utilitários. */
+
+/* Marcador de pessoa (PES-02, PES-03, PES-04) */
+.mm-who {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 1;
+  flex: none;
+}
+.mm-who--azul { background: var(--azul); color: var(--azul-on); }
+.mm-who--rosa { background: var(--rosa); color: var(--rosa-on); }
+.mm-who--dividido { background: linear-gradient(90deg, var(--azul) 50%, var(--rosa) 50%); }
+.mm-who--sem-dono { border: 1.5px dashed var(--unk); color: var(--mut); background: var(--card); }
+.mm-who--sm { width: 20px; height: 20px; font-size: 10px; }
+
+.mm-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.mm-dot--azul { background: var(--azul); }
+.mm-dot--rosa { background: var(--rosa); }
+.mm-dot--dividido { background: linear-gradient(90deg, var(--azul) 50%, var(--rosa) 50%); }
+.mm-dot--sem-dono { border: 1.5px dashed var(--unk); }
+
+/* Marca (PES-05) */
+.mm-brand {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.mm-logo { display: inline-flex; }
+.mm-logo i { width: 11px; height: 20px; display: block; }
+.mm-logo i:first-child { background: var(--azul); border-radius: 11px 0 0 11px; }
+.mm-logo i:last-child { background: var(--rosa); border-radius: 0 11px 11px 0; }
+
+/* Categoria: ícone em quadrado neutro, nunca cor (LAN-11) */
+.mm-cat { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--mut); }
+.mm-ic {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--tile);
+  color: var(--tile-ink);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.mm-ic svg { width: 13px; height: 13px; }
+.mm-ic--lg { width: 32px; height: 32px; border-radius: 9px; }
+.mm-ic--lg svg { width: 17px; height: 17px; }
+.mm-ic--vazio {
+  background: transparent;
+  border: 1.5px dashed var(--unk);
+  color: var(--mut);
+  font-weight: 700;
+  font-size: 11px;
+}
+
+/* Botões: sempre pílulas (TEMA-01) */
+.mm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--radius-pill);
+  padding: 7px 14px;
+  font: 700 13px/1.4 var(--font-text);
+  border: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+}
+.mm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.mm-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.mm-btn--k { background: var(--ink); color: var(--ink-on); }
+.mm-btn--azul { background: var(--azul); color: var(--azul-on); }
+.mm-btn--rosa { background: var(--rosa); color: var(--rosa-on); }
+.mm-btn--g { background: transparent; color: var(--ink); border: 1.5px solid var(--inb); }
+.mm-btn--sm { padding: 5px 11px; font-size: 12px; }
+.mm-btn--g:not(:disabled):hover { background: var(--tile); }
+
+/* Cartão: cantos de 16px (TEMA-01) */
+.mm-card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); }
