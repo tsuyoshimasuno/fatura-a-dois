@@ -425,7 +425,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T18: trocarDonoCartao
+### T18: trocarDonoCartao ✅
 
 **What**: Moves an assigned card to the other account in a transaction, and returns "Falha ao trocar o dono do cartão." on failure.
 **Where**: `server/ingestao/trocar-dono-cartao.ts`
@@ -435,8 +435,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Integration tests: lançamentos of past months follow the card, and an invalid card id yields the message
-- [ ] Gate check passes: full gate
+- [x] Integration tests: lançamentos of past months follow the card, and an invalid card id yields the message
+- [x] Gate check passes: full gate
 
 **Tests**: integration
 **Gate**: full
