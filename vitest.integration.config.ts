@@ -26,7 +26,7 @@ for (const nome of ['NEXT_PUBLIC_SUPABASE_URL', 'DATABASE_URL']) {
 export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
-    include: ['server/**/*.integ.test.ts', 'scripts/*.integ.test.ts'],
+    include: ['server/**/*.integ.test.ts', 'scripts/*.integ.test.ts', 'e2e/seed/*.integ.test.ts'],
     environment: 'node',
     // Todos os testes compartilham um único banco: rodam em série.
     pool: 'forks',

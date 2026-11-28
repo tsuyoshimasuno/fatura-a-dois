@@ -143,7 +143,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T4: Seed for the test project
+### T4: Seed for the test project ✅
 
 **What**: `e2e/seed/seed.ts` resets the test data and seeds the current competência: two profiles (Tsuyoshi azul, Milena rosa), owned, divided and ownerless lançamentos, a refund, a pending card, a rejected card, a 10-installment purchase, and categories with icons, one flagged "revisar".
 **Where**: `e2e/seed/seed.ts`
@@ -153,10 +153,10 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Running the seed twice yields the same rows (idempotent)
-- [ ] It refuses to run when `DATABASE_URL` is not from `.env.test.local`
-- [ ] An integration test asserts the seeded counts
-- [ ] Gate check passes: full gate
+- [x] Running the seed twice yields the same rows (idempotent)
+- [x] It refuses to run when `DATABASE_URL` is not from `.env.test.local`
+- [x] An integration test asserts the seeded counts
+- [x] Gate check passes: full gate
 
 **Tests**: integration
 **Gate**: full
