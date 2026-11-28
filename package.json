@@ -11,7 +11,9 @@
     "db:migrate": "drizzle-kit migrate",
     "provision:accounts": "node scripts/provision-accounts.ts",
     "test:e2e": "playwright test",
-    "test:e2e:update-snapshots": "playwright test --update-snapshots"
+    "test:e2e:update-snapshots": "playwright test --update-snapshots",
+    "test:unit": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "engines": {
     "node": ">=24"
@@ -44,6 +46,8 @@
     "eslint-config-next": "16.2.10",
     "postcss": "^8.5.23",
     "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vite-tsconfig-paths": "6.1.1",
+    "vitest": "4.1.12"
   }
 }

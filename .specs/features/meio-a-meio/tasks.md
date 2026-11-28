@@ -80,7 +80,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ## Task Breakdown
 
-### T1: Add Vitest with unit and integration configs
+### T1: Add Vitest with unit and integration configs ✅
 
 **What**: Install Vitest and `vite-tsconfig-paths`, add `vitest.config.ts` for unit tests and `vitest.integration.config.ts` that loads `.env.test.local`, plus a sanity test.
 **Where**: `vitest.config.ts`
@@ -90,9 +90,9 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] `npx vitest run lib/meio-a-meio` runs and reports 1 passing sanity test
-- [ ] `vitest.integration.config.ts` exits with a clear message when `.env.test.local` is missing
-- [ ] Gate check passes: build gate
+- [x] `npx vitest run lib/meio-a-meio` runs and reports 1 passing sanity test
+- [x] `vitest.integration.config.ts` exits with a clear message when `.env.test.local` is missing
+- [x] Gate check passes: build gate
 
 **Tests**: none
 **Gate**: build
@@ -1014,7 +1014,7 @@ Proof: run e2e | ✓ EDGE-04
 ## Handoff
 
 **Settled mid-build:** 2026-11-28. The user accepted the sub-agent batches, one worker per ~7-task batch, run in sequence: "ok para tudo". The user created the test Supabase project and asked me to create `.env.test.local` ("vc consegue criar o arquivo pra mim?"). I created a template; the user pastes the keys.
-**Dispatched:** none
+**Dispatched:** Batch plan: one worker per phase, run in sequence. Batch 1 is Phase 1 (T1-T5), dispatched at HEAD `a2b090d` on 2026-11-28.
 **Walked:** none
 
 ---
