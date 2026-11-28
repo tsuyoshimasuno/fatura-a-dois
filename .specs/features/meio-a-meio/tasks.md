@@ -445,7 +445,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T19: Divide an installment purchase
+### T19: Divide an installment purchase ✅
 
 **What**: `dividirCompraParcelada` and `removerDivisaoCompra` act on the purchase's latest imported installment.
 **Where**: `server/parcelas/dividir-compra.ts`
@@ -455,8 +455,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Integration tests: earlier installments stay unchanged, the inherited division is visible to the next import, and removal clears it
-- [ ] Gate check passes: full gate
+- [x] Integration tests: earlier installments stay unchanged, the inherited division is visible to the next import, and removal clears it
+- [x] Gate check passes: full gate
 
 **Tests**: integration
 **Gate**: full
