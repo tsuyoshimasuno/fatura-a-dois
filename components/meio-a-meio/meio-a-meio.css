@@ -172,3 +172,31 @@
   box-shadow: none;
 }
 .mm-inp--sm { padding: 5px 10px; width: 9rem; }
+
+/* Seletor de ícone (CAT-03 a CAT-08) */
+.mm-picker { display: flex; flex-direction: column; gap: 12px; }
+.mm-sug { font-size: 12.5px; color: var(--mut); min-height: 1.3em; }
+.mm-sug--erro { color: var(--ink); font-weight: 700; }
+.mm-rotulo { font-size: 12px; font-weight: 700; color: var(--mut); }
+.mm-dica { font-size: 12px; color: var(--mut); }
+.mm-icons { display: grid; grid-template-columns: repeat(8, 34px); gap: 6px; }
+.mm-icons button {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1.5px solid var(--rule);
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  color: var(--tile-ink);
+  padding: 0;
+  cursor: pointer;
+}
+.mm-icons button svg { width: 16px; height: 16px; }
+.mm-icons button[aria-checked="true"] { border: 2px solid var(--ink); background: var(--tile); color: var(--ink); }
+.mm-icons button:disabled { opacity: 0.28; cursor: not-allowed; }
+.mm-icons button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+@media (max-width: 420px) {
+  .mm-icons { grid-template-columns: repeat(6, 34px); }
+}
+.mm-sug b { color: var(--ink); }

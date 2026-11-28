@@ -565,7 +565,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T25: IconPicker with live suggestion
+### T25: IconPicker with live suggestion ✅
 
 **What**: `components/meio-a-meio/icon-picker.tsx`: a grid of 24, disabled used icons, live suggestion messages, and manual pick that stops suggestions.
 **Where**: `components/meio-a-meio/icon-picker.tsx`
@@ -575,8 +575,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Matches the picker in `captures/categorias-claro.png`
-- [ ] Gate check passes: build gate
+- [x] Matches the picker in `captures/categorias-claro.png`
+- [x] Gate check passes: build gate
 
 **Tests**: none
 **Gate**: build
