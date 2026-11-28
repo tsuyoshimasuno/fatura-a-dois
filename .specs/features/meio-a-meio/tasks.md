@@ -122,7 +122,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T3: Migration 0013 (perfil table, icone_revisar)
+### T3: Migration 0013 (perfil table, icone_revisar) ✅
 
 **What**: Add the `perfil` table and the `categoria.icone_revisar` column to the schema, generate migration `0013`, and apply it to the test project.
 **Where**: `db/schema/index.ts`
@@ -132,9 +132,9 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] `npx drizzle-kit generate` produces `0013_*.sql` with the table and the column
-- [ ] Migration applied to the test project only
-- [ ] Gate check passes: build gate
+- [x] `npx drizzle-kit generate` produces `0013_*.sql` with the table and the column
+- [x] Migration applied to the test project only
+- [x] Gate check passes: build gate
 
 **Tests**: none
 **Gate**: build

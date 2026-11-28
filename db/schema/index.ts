@@ -40,6 +40,9 @@ export const categoria = pgTable(
     // rodada futura) nem string livre. `null` é o estado padrão/fallback
     // permanente (círculo + inicial em vez do SVG), não um estado transitório.
     icone: text('icone'),
+    // Marcada quando a migração de ícones deu à categoria um ícone livre por
+    // falta de sugestão (CAT-17). Volta a false quando alguém salva um ícone.
+    iconeRevisar: boolean('icone_revisar').notNull().default(false),
     removidoEm: timestamp('removido_em'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
@@ -47,6 +50,25 @@ export const categoria = pgTable(
     // Índice único parcial: só categorias ativas precisam de nome único,
     // permitindo recriar uma categoria com o mesmo nome de uma já removida.
     uniqueIndex('categoria_nome_ativa_idx').on(table.nome).where(sql`removido_em is null`),
+  ],
+);
+
+// Perfil de cada conta do casal (PES-06, PES-01, TEMA-03): nome de exibição,
+// a cor da pessoa (uma conta por cor) e o tema salvo. Nome e tema nulos caem
+// no fallback (primeiroNome do e-mail; tema do aparelho).
+export const perfil = pgTable(
+  'perfil',
+  {
+    usuarioId: uuid('usuario_id')
+      .primaryKey()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    nomeExibicao: text('nome_exibicao'),
+    cor: text('cor').notNull().unique(),
+    tema: text('tema'),
+  },
+  (table) => [
+    check('perfil_cor_valida', sql`${table.cor} IN ('azul', 'rosa')`),
+    check('perfil_tema_valido', sql`${table.tema} IS NULL OR ${table.tema} IN ('claro', 'escuro')`),
   ],
 );
 
