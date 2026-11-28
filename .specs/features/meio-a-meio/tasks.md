@@ -305,7 +305,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T12: Display-name rule
+### T12: Display-name rule ✅
 
 **What**: `lib/meio-a-meio/pessoas.ts`: `nomeExibicao(perfil, email)` and `inicial(nome)`.
 **Where**: `lib/meio-a-meio/pessoas.ts`
@@ -315,8 +315,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Unit tests: a saved name wins, and the fallback uses `primeiroNome`
-- [ ] Gate check passes: quick gate
+- [x] Unit tests: a saved name wins, and the fallback uses `primeiroNome`
+- [x] Gate check passes: quick gate
 
 **Tests**: unit
 **Gate**: quick
