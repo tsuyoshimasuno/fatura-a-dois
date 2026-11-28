@@ -626,7 +626,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T28: Lançamentos
+### T28: Lançamentos ✅
 
 **What**: Rebuild the Lançamentos view and item to the capture: filters, day groups, side summary, markers and the split editor.
 **Where**: `app/(app)/lancamentos/_components/lancamentos-view.tsx`
@@ -636,9 +636,9 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Builds `.specs/features/meio-a-meio/captures/lancamentos-claro.png` and `lancamentos-escuro.png`
-- [ ] E2E for each listed requirement in `e2e/meio-a-meio/lancamentos.spec.ts`
-- [ ] Gate check passes: full gate
+- [x] Builds `.specs/features/meio-a-meio/captures/lancamentos-claro.png` and `lancamentos-escuro.png`
+- [x] E2E for each listed requirement in `e2e/meio-a-meio/lancamentos.spec.ts`
+- [x] Gate check passes: full gate
 
 **Tests**: e2e
 **Gate**: full

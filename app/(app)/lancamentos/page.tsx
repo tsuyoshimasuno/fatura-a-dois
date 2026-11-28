@@ -2,68 +2,48 @@ import { competenciaValida } from '@/lib/competencia';
 import { listarLancamentosParaCorrecao } from '@/server/categorizacao/corrigir-categoria';
 import { listarCategorias } from '@/server/categorizacao/gerenciar-categorias';
 import { listarContasCasal } from '@/server/ingestao/mapear-cartao';
+import { obterPessoas } from '@/server/perfil/perfil';
 import { obterResumoGastos } from '@/server/visualizacao/resumo-gastos';
-import { LancamentosView } from './_components/lancamentos-view';
+import { LancamentosView, type FiltroPessoa } from './_components/lancamentos-view';
 
-// Qualquer valor além de 'combinada' (ausente, malformado) cai no default
-// 'individual' -- mesmo princípio de não deixar a tela num estado inválido.
-// Só usado como valor inicial do toggle Individual/Combinada, que agora vive
-// como estado local em `LancamentosView` (spec: Pessoa/Categoria/Visão
-// reativos no cliente, sem novo request ao servidor).
-function visaoValida(visaoBruta: string | undefined): 'combinada' | 'individual' {
-  return visaoBruta === 'combinada' ? 'combinada' : 'individual';
+// Filtro inicial vindo do link "Revisar →" do Início (INI-03) ou de outro link
+// direto; qualquer outro valor abre em "Todos".
+function filtroValido(bruto: string | undefined): FiltroPessoa {
+  return bruto === 'sem-dono' || bruto === 'divididos' ? bruto : 'todos';
 }
 
 type LancamentosPageProps = {
-  searchParams: Promise<{ mes?: string; ano?: string; visao?: string }>;
+  searchParams: Promise<{ mes?: string; ano?: string; filtro?: string }>;
 };
 
 export default async function LancamentosPage({ searchParams }: LancamentosPageProps) {
   const params = await searchParams;
   const { mes, ano } = competenciaValida(params.mes, params.ano);
-  const visao = visaoValida(params.visao);
 
-  const [lancamentos, categorias, contas] = await Promise.all([
+  const [lancamentos, categorias, contas, pessoas] = await Promise.all([
     listarLancamentosParaCorrecao(ano, mes),
     listarCategorias(),
     listarContasCasal(),
+    obterPessoas(),
   ]);
-  // `contas` é repassada em vez de deixar `obterResumoGastos` chamar
-  // `listarContasCasal()` de novo -- evita uma segunda chamada à Admin API
-  // na mesma requisição.
   const resumo = await obterResumoGastos(ano, mes, contas);
 
-  // anoAtual-1..anoAtual+1 cobre a virada de ano (mesmo padrão de /upload).
-  const anoAtual = new Date().getFullYear();
-  const anos = [anoAtual - 1, anoAtual, anoAtual + 1];
-
-  // "Pendente de revisão" só lista `titular_pendente` -- `sem_categoria` e
-  // `categoria_removida` já aparecem na lista principal com o dropdown de
-  // correção inline (mesmo lançamento, mesma ação); duplicá-los aqui também
-  // seria o mesmo item duas vezes na tela, uma com ação e outra sem (review
-  // pass 1). Dado estático em relação aos filtros de Pessoa/Categoria (que
-  // agora são só client-side) -- continua computado aqui, no servidor.
-  const pendentes = resumo.pendentes.itens.filter((item) => item.motivo === 'titular_pendente');
+  // Lançamentos de cartão sem dono: ainda não entram na conta de ninguém.
+  const semDono = resumo.pendentes.itens.filter((item) => item.motivo === 'titular_pendente');
 
   return (
-    <main className="page page--wide">
-      <div className="page-header">
-        <h1 className="page-title">Lançamentos</h1>
-        <p className="page-subtitle">
-          Veja quanto cada um gastou e corrija a categoria de cada lançamento da competência.
-        </p>
-      </div>
-
+    <main className="mm-body">
       <LancamentosView
+        // Remonta ao trocar de mês ou de filtro pela URL.
+        key={`${ano}-${mes}-${params.filtro ?? ''}`}
         lancamentos={lancamentos}
-        categorias={categorias}
-        contas={contas}
-        resumoPessoas={resumo.pessoas}
-        pendentes={pendentes}
-        visaoAtual={visao}
+        categorias={categorias.map((c) => ({ id: c.id, nome: c.nome }))}
+        pessoas={pessoas}
+        totais={pessoas.map((p) => resumo.pessoas.find((r) => r.usuarioId === p.usuarioId)?.totalCentavos ?? 0)}
+        semDonoCentavos={semDono.reduce((soma, item) => soma + item.valorCentavos, 0)}
+        filtroInicial={filtroValido(params.filtro)}
         mes={mes}
         ano={ano}
-        anos={anos}
       />
     </main>
   );

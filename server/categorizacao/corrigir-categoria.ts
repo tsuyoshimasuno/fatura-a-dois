@@ -40,6 +40,8 @@ export type LancamentoParaCorrecao = {
   parcelaNumero: number | null;
   parcelaTotal: number | null;
   titularUsuarioId: string | null;
+  // Últimos 4 dígitos do cartão (LAN-09: "cartão final 4821 ainda sem dono").
+  cartaoFinal: string;
   // Divisão (Epic 6, Story 6.2, generaliza o repasse binário da Story 6.1) --
   // `divisaoParaId` é o destinatário do valor atribuído, `divisaoValorCentavos`
   // é o valor atribuído a ele (sempre 0 < valor <= `valorCentavos`); `null`
@@ -73,6 +75,7 @@ export async function listarLancamentosParaCorrecao(
       parcelaNumero: lancamento.parcelaNumero,
       parcelaTotal: lancamento.parcelaTotal,
       cartaoUsuarioId: cartao.usuarioId,
+      cartaoNumero: cartao.numeroMascarado,
       divisaoParaId: lancamento.divisaoParaId,
       divisaoValorCentavos: lancamento.divisaoValorCentavos,
     })
@@ -99,6 +102,7 @@ export async function listarLancamentosParaCorrecao(
       parcelaNumero: linha.parcelaNumero,
       parcelaTotal: linha.parcelaTotal,
       titularUsuarioId: linha.cartaoUsuarioId,
+      cartaoFinal: (linha.cartaoNumero ?? '').slice(-4),
       divisaoParaId: linha.divisaoParaId,
       divisaoValorCentavos: linha.divisaoValorCentavos,
     };
