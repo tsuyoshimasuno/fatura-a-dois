@@ -35,10 +35,11 @@ export function competenciaAtual(agora = new Date()): { ano: number; mes: number
   return { ano: agora.getFullYear(), mes: agora.getMonth() + 1 };
 }
 
-export async function semear(): Promise<{ ano: number; mes: number }> {
+// `realinharSenha: false` mantém as sessões abertas (uso dentro dos testes e2e).
+export async function semear({ realinharSenha = true } = {}): Promise<{ ano: number; mes: number }> {
   // Antes de qualquer conexão: nunca escrever fora do projeto de teste.
   assertProjetoTeste();
-  const contas = await garantirContasTeste();
+  const contas = await garantirContasTeste({ realinharSenha });
   const tsuyoshi = contas.get(CONTA_TSUYOSHI)!;
   const milena = contas.get(CONTA_MILENA)!;
   const { ano, mes } = competenciaAtual();

@@ -605,7 +605,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T27: Início
+### T27: Início ✅
 
 **What**: Rebuild `app/(app)/page.tsx` to the capture: split bar, ownerless notice, top categories, next month's installments, and the alternate states.
 **Where**: `app/(app)/page.tsx`
@@ -615,9 +615,9 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Builds `.specs/features/meio-a-meio/captures/inicio-claro.png`, `inicio-escuro.png` and `inicio-celular.png`
-- [ ] E2E for INI-03, PES-01 and PES-06 in `e2e/meio-a-meio/inicio.spec.ts`
-- [ ] Gate check passes: full gate
+- [x] Builds `.specs/features/meio-a-meio/captures/inicio-claro.png`, `inicio-escuro.png` and `inicio-celular.png`
+- [x] E2E for INI-03, PES-01 and PES-06 in `e2e/meio-a-meio/inicio.spec.ts`
+- [x] Gate check passes: full gate
 
 **Tests**: e2e
 **Gate**: full
@@ -1014,7 +1014,7 @@ Proof: run e2e | ✓ EDGE-04
 ## Handoff
 
 **Settled mid-build:** 2026-11-28. The user accepted the sub-agent batches, one worker per ~7-task batch, run in sequence: "ok para tudo". The user created the test Supabase project and asked me to create `.env.test.local` ("vc consegue criar o arquivo pra mim?"). I created a template; the user pastes the keys.
-**Dispatched:** Batch plan: one worker per phase, run in sequence. Batch 1 is Phase 1 (T1-T5), dispatched at HEAD `a2b090d` on 2026-11-28, returned at `7e2c370` with all done. Batch 2 is Phase 2 (T6-T13), dispatched at HEAD `7e2c370`, returned at `8334402` with all done. Batch 3 is Phase 3 (T14-T20), dispatched at HEAD `8334402`, returned at `94f49a3` with all done (seed now inserts the migrated icons; legacy picker keys mapped to new slugs; production rollout order 0013 → `scripts/migrar-icones-categorias.ts --env` → 0014 → deploy). Batch 4 is Phase 4 (T21-T26), dispatched at HEAD `94f49a3`.
+**Dispatched:** Batch plan: one worker per phase, run in sequence. Batch 1 is Phase 1 (T1-T5), dispatched at HEAD `a2b090d` on 2026-11-28, returned at `7e2c370` with all done. Batch 2 is Phase 2 (T6-T13), dispatched at HEAD `7e2c370`, returned at `8334402` with all done. Batch 3 is Phase 3 (T14-T20), dispatched at HEAD `8334402`, returned at `94f49a3` with all done (seed now inserts the migrated icons; legacy picker keys mapped to new slugs; production rollout order 0013 → `scripts/migrar-icones-categorias.ts --env` → 0014 → deploy). Batch 4 is Phase 4 (T21-T26), dispatched at HEAD `94f49a3`, returned at `b750dfc` with all done (old sidebar removed; contrast suite stale until T33; no pieces-sheet route yet for C1/C2; EDGE-01 zero bar left to T27; vitest must run from a `C:\` cwd and Playwright prints `ok` not `✓` on Windows unless `TERM_PROGRAM=vscode`). Batch 5 is Phase 5 (T27-T33), dispatched at HEAD `b750dfc`.
 **Walked:** none
 
 ---

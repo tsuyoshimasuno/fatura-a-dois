@@ -10,3 +10,9 @@ export function nomeExibicao(perfil: { nomeExibicao: string | null } | null | un
 export function inicial(nome: string): string {
   return nome.trim().charAt(0).toUpperCase();
 }
+
+// Artigo antes do nome ("Onde o Tsuyoshi gastou", "É da Milena"), pela cor
+// da conta: azul é o Tsuyoshi e rosa é a Milena (AD-010).
+export function artigo(cor: 'azul' | 'rosa'): 'o' | 'a' {
+  return cor === 'azul' ? 'o' : 'a';
+}

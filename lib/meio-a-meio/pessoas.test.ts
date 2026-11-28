@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { inicial, nomeExibicao } from './pessoas';
+import { artigo, inicial, nomeExibicao } from './pessoas';
+
+describe('artigo', () => {
+  it('PES-06: "o" para a conta azul (Tsuyoshi) e "a" para a rosa (Milena)', () => {
+    expect(artigo('azul')).toBe('o');
+    expect(artigo('rosa')).toBe('a');
+  });
+});
 
 describe('nomeExibicao', () => {
   it('PES-07: o nome salvo no perfil vence o derivado do e-mail', () => {

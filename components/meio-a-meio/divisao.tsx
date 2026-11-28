@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { aplicarPreset, percentuais, validarValorDivisao, type Preset } from '@/lib/meio-a-meio/divisao';
 import { formatarValorEmReais } from '@/lib/moeda';
 import type { CorPessoa } from './marcadores';
@@ -32,23 +32,33 @@ type SplitBarProps = {
   orientacao?: 'horizontal' | 'vertical';
 };
 
+// Metade da barra grande: com gasto, cresce na proporção exata da parte
+// (INI-02); sem gasto, fica sem cor (0%) mas ainda mostra nome, 0% e
+// R$ 0,00, no tamanho do próprio texto (EDGE-01).
+function metade(centavos: number): { className: string; style: CSSProperties } {
+  return centavos > 0
+    ? { className: '', style: { flexGrow: centavos, flexBasis: 0 } }
+    : { className: ' mm-metade--vazia', style: {} };
+}
+
 // Barra grande do Início: cada metade do tamanho da parte da pessoa, com
 // valor e percentual inteiro (INI-01, INI-02). No celular fica vertical
 // (INI-06).
 export function SplitBar({ azul, rosa, aCentavos, bCentavos, orientacao = 'horizontal' }: SplitBarProps) {
   const pct = percentuais(aCentavos, bCentavos);
-  const largura = larguras(aCentavos, bCentavos);
+  const ma = metade(aCentavos);
+  const mb = metade(bCentavos);
 
   if (orientacao === 'vertical') {
     return (
       <div className="mm-vsplit" data-divisao="vertical">
-        <div className="mm-vsplit__a" style={{ flexGrow: aCentavos, flexBasis: 0, ...semEspaco(aCentavos) }}>
+        <div className={`mm-vsplit__a${ma.className}`} style={ma.style} data-pessoa="azul">
           <span className="mm-vsplit__v">{formatarValorEmReais(aCentavos)}</span>
           <span className="mm-vsplit__n">
             {azul.nome} · {pct.a}%
           </span>
         </div>
-        <div className="mm-vsplit__b" style={{ flexGrow: bCentavos, flexBasis: 0, ...semEspaco(bCentavos) }}>
+        <div className={`mm-vsplit__b${mb.className}`} style={mb.style} data-pessoa="rosa">
           <span className="mm-vsplit__v">{formatarValorEmReais(bCentavos)}</span>
           <span className="mm-vsplit__n">
             {rosa.nome} · {pct.b}%
@@ -60,13 +70,13 @@ export function SplitBar({ azul, rosa, aCentavos, bCentavos, orientacao = 'horiz
 
   return (
     <div className="mm-split" data-divisao="horizontal">
-      <div className="mm-split__a" style={{ width: largura.a, ...semEspaco(aCentavos) }}>
+      <div className={`mm-split__a${ma.className}`} style={ma.style} data-pessoa="azul">
         <div className="mm-split__w">
           {azul.nome} <span className="mm-split__pct">{pct.a}%</span>
         </div>
         <div className="mm-split__val">{formatarValorEmReais(aCentavos)}</div>
       </div>
-      <div className="mm-split__b" style={{ width: largura.b, ...semEspaco(bCentavos) }}>
+      <div className={`mm-split__b${mb.className}`} style={mb.style} data-pessoa="rosa">
         <div className="mm-split__w">
           <span className="mm-split__pct">{pct.b}%</span> {rosa.nome}
         </div>
