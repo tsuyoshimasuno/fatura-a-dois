@@ -505,7 +505,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T22: Theme first paint in the layout
+### T22: Theme first paint in the layout ✅
 
 **What**: `app/layout.tsx` reads the cookie or the saved theme and stamps `<html class>`, or injects the inline `prefers-color-scheme` script.
 **Where**: `app/layout.tsx`
@@ -515,8 +515,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] E2E: the SSR HTML carries the saved class, and a device in dark mode with no saved theme renders dark
-- [ ] Gate check passes: full gate
+- [x] E2E: the SSR HTML carries the saved class, and a device in dark mode with no saved theme renders dark
+- [x] Gate check passes: full gate
 
 **Tests**: e2e
 **Gate**: full
