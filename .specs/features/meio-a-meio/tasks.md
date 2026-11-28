@@ -245,7 +245,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T9: Lançamentos filter and grouping
+### T9: Lançamentos filter and grouping ✅
 
 **What**: `lib/meio-a-meio/lancamentos.ts`: `filtrarLancamentos` (person, divided, ownerless, category) lifted from `lancamentos-view.tsx`, and `agruparPorDia`.
 **Where**: `lib/meio-a-meio/lancamentos.ts`
@@ -255,8 +255,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Unit tests reproduce today's person rule (share-based) and cover "Divididos" and "Sem dono"
-- [ ] Gate check passes: quick gate
+- [x] Unit tests reproduce today's person rule (share-based) and cover "Divididos" and "Sem dono"
+- [x] Gate check passes: quick gate
 
 **Tests**: unit
 **Gate**: quick
