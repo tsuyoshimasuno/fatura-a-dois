@@ -405,7 +405,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T17: Card listings with details
+### T17: Card listings with details ✅
 
 **What**: `listarCartoesPendentes` gains competência, count, sum and first use. Add `listarCartoesAtribuidos(ano, mes)`.
 **Where**: `server/ingestao/mapear-cartao.ts` (modify)
@@ -415,8 +415,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Integration tests against the seed, including a person with no card
-- [ ] Gate check passes: full gate
+- [x] Integration tests against the seed, including a person with no card
+- [x] Gate check passes: full gate
 
 **Tests**: integration
 **Gate**: full

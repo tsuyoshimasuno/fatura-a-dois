@@ -1,11 +1,12 @@
 'use server';
 
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
 import { cartao, lancamento } from '@/db/schema';
 import { NOME_MES } from '@/lib/competencia';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { obterPessoas, type Pessoa } from '@/server/perfil/perfil';
 
 // Limite de competências detalhadas na mensagem -- um cartão com muitos
 // meses de histórico não deveria virar uma linha gigante de texto no card
@@ -63,12 +64,69 @@ export async function listarContasCasal(): Promise<{ id: string; email: string }
   }
 }
 
+// Cada cartão pendente com o que a tela mostra dele (CAR-02): a competência
+// em que apareceu (a primeira com lançamento dele), quantos lançamentos tem,
+// a soma e a data do primeiro uso. Sem lançamento: competência e primeiro
+// uso nulos, contagem e soma zero.
 export async function listarCartoesPendentes() {
-  return db
-    .select()
+  const linhas = await db
+    .select({
+      ...getTableColumns(cartao),
+      primeiraCompetencia: sql<number | null>`min(${lancamento.competenciaAno} * 100 + ${lancamento.competenciaMes})`,
+      qtdLancamentos: sql<number>`count(${lancamento.id})::int`,
+      somaCentavos: sql<number>`coalesce(sum(${lancamento.valorCentavos}), 0)::int`,
+      primeiroUso: sql<string | null>`min(${lancamento.data})::text`,
+    })
     .from(cartao)
+    .leftJoin(lancamento, eq(lancamento.cartaoId, cartao.id))
     .where(and(isNull(cartao.usuarioId), eq(cartao.terceiro, false)))
+    .groupBy(cartao.id)
     .orderBy(cartao.createdAt);
+
+  return linhas.map(({ primeiraCompetencia, ...linha }) => {
+    const codigo = primeiraCompetencia === null ? null : Number(primeiraCompetencia);
+    return {
+      ...linha,
+      competencia: codigo === null ? null : { ano: Math.floor(codigo / 100), mes: codigo % 100 },
+    };
+  });
+}
+
+export type CartaoAtribuido = { id: number; final4: string; somaCentavos: number };
+
+// Cartões atribuídos por pessoa, azul primeiro (CAR-05): os 4 últimos
+// dígitos e a soma bruta dos lançamentos de cada cartão na competência. A
+// quantidade e a soma da pessoa saem desta lista. Pessoa sem cartão vem com
+// lista vazia (EDGE-03).
+export async function listarCartoesAtribuidos(
+  ano: number,
+  mes: number
+): Promise<{ pessoa: Pessoa; cartoes: CartaoAtribuido[] }[]> {
+  const [pessoas, cartoes] = await Promise.all([
+    obterPessoas(),
+    db
+      .select({
+        id: cartao.id,
+        numeroMascarado: cartao.numeroMascarado,
+        usuarioId: cartao.usuarioId,
+        somaCentavos: sql<number>`coalesce(sum(${lancamento.valorCentavos}), 0)::int`,
+      })
+      .from(cartao)
+      .leftJoin(
+        lancamento,
+        and(eq(lancamento.cartaoId, cartao.id), eq(lancamento.competenciaAno, ano), eq(lancamento.competenciaMes, mes))
+      )
+      .where(eq(cartao.terceiro, false))
+      .groupBy(cartao.id)
+      .orderBy(asc(cartao.createdAt), asc(cartao.id)),
+  ]);
+
+  return pessoas.map((pessoa) => ({
+    pessoa,
+    cartoes: cartoes
+      .filter((c) => c.usuarioId === pessoa.usuarioId)
+      .map((c) => ({ id: c.id, final4: c.numeroMascarado.slice(-4), somaCentavos: c.somaCentavos })),
+  }));
 }
 
 // Cartões marcados "Não é do casal" (Story 2.3) -- exibidos numa seção
