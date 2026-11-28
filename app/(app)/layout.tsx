@@ -1,4 +1,4 @@
-import { Nav } from './_components/nav';
+import { Navegacao } from '@/components/meio-a-meio/navegacao';
 import { listarCartoesPendentes } from '@/server/ingestao/mapear-cartao';
 import { obterResumoGastos } from '@/server/visualizacao/resumo-gastos';
 
@@ -25,7 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const anoAtual = agora.getFullYear();
   const mesAtual = agora.getMonth() + 1;
 
-  // Antes desta story, `Nav` não tinha nenhuma dependência de dado e nunca
+  // Antes desta story, a navegação não tinha nenhuma dependência de dado e nunca
   // podia falhar. Com `force-dynamic`, este layout envolve toda rota do app
   // -- uma falha transitória aqui (rede, Supabase) derrubaria literalmente
   // toda tela, não só o badge. Degrada para contagem 0 (sem badge) em vez de
@@ -46,7 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="app-shell">
-      <Nav
+      <Navegacao
         pendentesCartoes={pendentesCartoesCount}
         pendentesLancamentos={pendentesLancamentosCount}
       />

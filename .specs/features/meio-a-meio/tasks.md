@@ -585,7 +585,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T26: Top bar, tab bar, mobile header and theme toggle
+### T26: Top bar, tab bar, mobile header and theme toggle ✅
 
 **What**: `components/meio-a-meio/navegacao.tsx` replaces `nav.tsx` and the sidebar in `app/(app)/layout.tsx`: desktop top bar with badges, "Enviar fatura" and the theme toggle, plus the mobile header and bottom tab bar. Update `e2e/structural/app.spec.ts` for the new navigation.
 **Where**: `components/meio-a-meio/navegacao.tsx`
@@ -595,8 +595,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] E2E for TEMA-02, TEMA-03, TEMA-05, ENV-01 and ENV-06 in `e2e/meio-a-meio/navegacao.spec.ts`
-- [ ] Gate check passes: full gate
+- [x] E2E for TEMA-02, TEMA-03, TEMA-05, ENV-01 and ENV-06 in `e2e/meio-a-meio/navegacao.spec.ts`
+- [x] Gate check passes: full gate
 
 **Tests**: e2e
 **Gate**: full

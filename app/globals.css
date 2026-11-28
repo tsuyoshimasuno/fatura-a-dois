@@ -917,15 +917,11 @@ h3 {
   flex: 1;
 }
 
-@media (min-width: 768px) {
-  .app-content {
-    margin-left: var(--sidebar-width);
-  }
-}
-
+/* Abaixo de 768px a barra de abas fica fixa embaixo: o conteúdo reserva o
+   espaço dela. */
 @media (max-width: 767px) {
   .app-content {
-    padding-top: 3.25rem;
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
