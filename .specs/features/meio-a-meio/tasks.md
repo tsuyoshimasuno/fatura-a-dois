@@ -165,7 +165,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T5: obterPessoas and provision-perfis
+### T5: obterPessoas and provision-perfis ✅
 
 **What**: `server/perfil/perfil.ts` exposes `obterPessoas()` (name, colour, initial, blue first). `scripts/provision-perfis.ts` upserts a profile by e-mail.
 **Where**: `server/perfil/perfil.ts`
@@ -175,8 +175,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Integration tests: names and colours come from `perfil`, blue first
-- [ ] Gate check passes: full gate
+- [x] Integration tests: names and colours come from `perfil`, blue first
+- [x] Gate check passes: full gate
 
 **Tests**: integration
 **Gate**: full
