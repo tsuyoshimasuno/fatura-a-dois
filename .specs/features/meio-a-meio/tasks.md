@@ -689,7 +689,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T31: Parcelas
+### T31: Parcelas ✅
 
 **What**: Rebuild Parcelas to the capture: stacked chart by person, purchase list with progress, and "Dividir compra" with the split editor.
 **Where**: `app/(app)/parcelas/page.tsx`
@@ -699,9 +699,9 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Builds `.specs/features/meio-a-meio/captures/parcelas-claro.png` and `parcelas-escuro.png`
-- [ ] E2E for PAR-04 in `e2e/meio-a-meio/parcelas.spec.ts`
-- [ ] Gate check passes: full gate
+- [x] Builds `.specs/features/meio-a-meio/captures/parcelas-claro.png` and `parcelas-escuro.png`
+- [x] E2E for PAR-04 in `e2e/meio-a-meio/parcelas.spec.ts`
+- [x] Gate check passes: full gate
 
 **Tests**: e2e
 **Gate**: full

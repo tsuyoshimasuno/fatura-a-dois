@@ -469,3 +469,40 @@ button.mm-row__nome:focus-visible, .mm-cat-btn:focus-visible { outline: 2px soli
   .mm-crow { grid-template-columns: 32px minmax(0, 1fr) auto; }
   .mm-crow .mm-mini { grid-column: 2 / 3; grid-row: 2; }
 }
+/* Parcelas (PAR-01 a PAR-09) */
+.mm-pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.mm-chart { padding: 18px 20px; }
+.mm-chart h2, .mm-plist h2 { margin: 0 0 4px; font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.mm-chart > p { margin: 0 0 10px; color: var(--mut); font-size: 12.5px; }
+.mm-chart__svg { width: 100%; height: auto; display: block; }
+.mm-chart__a { fill: var(--azul); }
+.mm-chart__b { fill: var(--rosa); }
+.mm-chart__u { fill: var(--unk); }
+.mm-chart__base { stroke: var(--rule); }
+.mm-chart__gl { stroke: var(--grid); }
+.mm-chart__tk { fill: var(--ink); font: 700 12.5px var(--font-text); }
+.mm-chart__tm { fill: var(--mut); font: 400 12px var(--font-text); }
+.mm-legend { display: flex; gap: 14px; font-size: 12px; color: var(--mut); margin-top: 6px; flex-wrap: wrap; }
+.mm-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.mm-plist { padding: 18px 0 6px; }
+.mm-plist h2 { padding: 0 20px 8px; }
+.mm-plist ul { list-style: none; margin: 0; padding: 0; }
+.mm-prow { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 20px; border-top: 1px solid var(--rule); }
+.mm-prow--edit { background: var(--edit); }
+.mm-prow__nm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mm-prow__dir { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.mm-prow__dir small { color: var(--mut); font-size: 12px; }
+.mm-prow__extra { grid-column: 2 / -1; padding: 4px 0; }
+.mm-dots { display: flex; gap: 3px; margin-top: 6px; flex-wrap: wrap; }
+.mm-dots i { width: 12px; height: 6px; border-radius: 3px; background: var(--rule); display: block; }
+.mm-dots--azul i.mm-dots__f { background: var(--azul); }
+.mm-dots--rosa i.mm-dots__f { background: var(--rosa); }
+.mm-dots--dividido i.mm-dots__f { background: linear-gradient(90deg, var(--azul) 50%, var(--rosa) 50%); }
+.mm-dots--sem-dono i.mm-dots__f { background: var(--unk); }
+@media (max-width: 900px) {
+  .mm-pgrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+  .mm-prow { padding: 11px 14px; }
+  .mm-prow__extra { grid-column: 1 / -1; }
+}

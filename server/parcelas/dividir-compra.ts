@@ -1,11 +1,25 @@
 'use server';
 
 import { desc, eq } from 'drizzle-orm';
+import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
 import { lancamento } from '@/db/schema';
 import { dividirLancamento, removerDivisao } from '@/server/visualizacao/dividir-lancamento';
 
 type ResultadoOperacao = { ok: boolean; message?: string };
+
+// A tela de Parcelas mostra a divisão da compra: refaz a tela depois de mudar.
+// Fora de uma requisição (scripts, testes) não há o que revalidar.
+function revalidarParcelas(resultado: ResultadoOperacao): ResultadoOperacao {
+  if (resultado.ok) {
+    try {
+      revalidatePath('/parcelas');
+    } catch {
+      // sem contexto de requisição
+    }
+  }
+  return resultado;
+}
 
 // A parcela importada mais recente da compra: maior `parcela_numero`, com
 // desempate por `id` (mesma ordem de `obterDivisaoHerdadaDaCompra`).
@@ -31,7 +45,7 @@ export async function dividirCompraParcelada(
   if (!ultima) {
     return { ok: false, message: 'Compra parcelada não encontrada.' };
   }
-  return dividirLancamento(ultima.id, paraUsuarioId, valorCentavos, ultima.divisaoValorCentavos);
+  return revalidarParcelas(await dividirLancamento(ultima.id, paraUsuarioId, valorCentavos, ultima.divisaoValorCentavos));
 }
 
 // "Remover divisão" de uma compra (PAR-07): tira a divisão da última parcela
@@ -44,5 +58,5 @@ export async function removerDivisaoCompra(compraId: number): Promise<ResultadoO
   if (ultima.divisaoValorCentavos === null) {
     return { ok: false, message: 'Esta compra não está dividida.' };
   }
-  return removerDivisao(ultima.id, ultima.divisaoValorCentavos);
+  return revalidarParcelas(await removerDivisao(ultima.id, ultima.divisaoValorCentavos));
 }

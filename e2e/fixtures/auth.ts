@@ -20,7 +20,10 @@ export const test = base.extend<object, { sessaoTsuyoshi: EstadoSessao }>({
       await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 });
       const estado = await context.storageState();
       await context.close();
-      await use(estado);
+      // O cookie `tema` é do aparelho, não da sessão: o login o grava a partir
+      // do tema salvo naquele momento. Fora da sessão guardada, cada teste
+      // começa como um aparelho novo, que segue o tema salvo na conta.
+      await use({ ...estado, cookies: estado.cookies.filter((c) => c.name !== 'tema') });
     },
     { scope: 'worker' },
   ],
