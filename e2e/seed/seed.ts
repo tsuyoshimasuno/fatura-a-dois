@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from '@/db/schema';
+import { planejarMigracaoIcones } from '@/lib/meio-a-meio/icones';
 import { assertProjetoTeste, carregarAmbienteTeste } from './ambiente-teste';
 import { CONTA_MILENA, CONTA_TSUYOSHI, garantirContasTeste } from './contas-teste';
 
@@ -10,11 +11,25 @@ const { cartao, categoria, compraParcelada, lancamento, perfil } = schema;
 // Seed determinístico do projeto Supabase de TESTE. Apaga todos os dados do
 // app (o banco de teste só tem dados do seed) e recria a competência atual.
 //
-// Os ícones de categoria usam as chaves antigas de propósito, com uma
-// categoria sem ícone e duas dividindo o mesmo ícone: a migração de ícones
-// (T14) precisa de duplicados e nulos para corrigir.
+// As categorias nascem do estado antigo (`CATEGORIAS_LEGADAS`: chaves
+// antigas, uma sem ícone, duas com o mesmo). Desde a 0014 o banco não aceita
+// ícone nulo nem repetido, então o seed grava o resultado da migração de
+// ícones sobre esse estado. O teste da migração
+// (scripts/migrar-icones-categorias.integ.test.ts) recria o estado antigo
+// numa transação desfeita no fim.
 //
 // Uso: npx tsx e2e/seed/seed.ts
+
+// Em ordem de criação: a ordem decide qual duplicado a migração mantém.
+export const CATEGORIAS_LEGADAS: { nome: string; icone: string | null; iconeRevisar: boolean }[] = [
+  { nome: 'Mercado', icone: 'mercado', iconeRevisar: false },
+  { nome: 'Transporte', icone: 'transporte', iconeRevisar: false },
+  { nome: 'Casa', icone: 'moradia', iconeRevisar: false },
+  { nome: 'Restaurantes', icone: null, iconeRevisar: false },
+  { nome: 'Supermercado', icone: 'mercado', iconeRevisar: false },
+  { nome: 'Farmácia', icone: 'saude', iconeRevisar: false },
+  { nome: 'Assinaturas', icone: 'contas', iconeRevisar: true },
+];
 
 export function competenciaAtual(agora = new Date()): { ano: number; mes: number } {
   return { ano: agora.getFullYear(), mes: agora.getMonth() + 1 };
@@ -43,19 +58,17 @@ export async function semear(): Promise<{ ano: number; mes: number }> {
         { usuarioId: milena, nomeExibicao: 'Milena', cor: 'rosa' },
       ]);
 
-      // Inseridas em sequência: a ordem de criação decide qual duplicado a
-      // migração mantém.
+      // RESTART IDENTITY: os ids serão 1..7 na ordem de CATEGORIAS_LEGADAS.
+      const plano = planejarMigracaoIcones(
+        CATEGORIAS_LEGADAS.map((c, i) => ({ ...c, id: i + 1, createdAt: new Date(0) })),
+      );
       const cat: Record<string, number> = {};
-      for (const c of [
-        { nome: 'Mercado', icone: 'mercado' },
-        { nome: 'Transporte', icone: 'transporte' },
-        { nome: 'Casa', icone: 'moradia' },
-        { nome: 'Restaurantes', icone: null },
-        { nome: 'Supermercado', icone: 'mercado' },
-        { nome: 'Farmácia', icone: 'saude' },
-        { nome: 'Assinaturas', icone: 'contas', iconeRevisar: true },
-      ]) {
-        const [linha] = await tx.insert(categoria).values(c).returning({ id: categoria.id });
+      for (const [i, c] of CATEGORIAS_LEGADAS.entries()) {
+        const { icone, revisar } = plano.find((p) => p.id === i + 1)!;
+        const [linha] = await tx
+          .insert(categoria)
+          .values({ nome: c.nome, icone, iconeRevisar: revisar })
+          .returning({ id: categoria.id });
         cat[c.nome] = linha.id;
       }
 

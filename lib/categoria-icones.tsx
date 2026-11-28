@@ -17,14 +17,18 @@
 // adicionar um 8º ícone nesta rodada.
 import type { ComponentType, SVGProps } from 'react';
 
+// Compatibilidade com a biblioteca de 24 ícones (lib/meio-a-meio/icones.ts):
+// desde a migração 0014 o banco guarda as chaves novas. Estas 7 são as
+// chaves novas das 7 antigas (CAT-18), com os mesmos desenhos. As outras 17
+// caem no fallback (círculo + inicial) até o redesenho dos ícones.
 export const ICONES_CATEGORIA_VALIDOS = [
-  'mercado',
-  'transporte',
-  'saude',
-  'lazer',
-  'moradia',
-  'contas',
-  'outro',
+  'carrinho',
+  'carro',
+  'coracao',
+  'play',
+  'casa',
+  'raio',
+  'etiqueta',
 ] as const;
 
 export type IconeCategoriaChave = (typeof ICONES_CATEGORIA_VALIDOS)[number];
@@ -33,13 +37,13 @@ export type IconeCategoriaChave = (typeof ICONES_CATEGORIA_VALIDOS)[number];
 // cada botão do picker (criar-categoria-form.tsx/categoria-item.tsx) quanto
 // no `aria-label`/`title` do círculo em lancamento-item.tsx.
 export const ICONE_CATEGORIA_LABEL: Record<IconeCategoriaChave, string> = {
-  mercado: 'Mercado',
-  transporte: 'Transporte',
-  saude: 'Saúde',
-  lazer: 'Lazer',
-  moradia: 'Moradia',
-  contas: 'Contas',
-  outro: 'Outro',
+  carrinho: 'Mercado',
+  carro: 'Transporte',
+  coracao: 'Saúde',
+  play: 'Lazer',
+  casa: 'Moradia',
+  raio: 'Contas',
+  etiqueta: 'Outro',
 };
 
 type IconeSvgProps = SVGProps<SVGSVGElement>;
@@ -145,13 +149,13 @@ function IconeOutro(props: IconeSvgProps) {
 // Mapa chave -> componente, ponto único usado tanto pelo picker do
 // formulário quanto pela renderização em `lancamento-item.tsx`.
 export const ICONE_CATEGORIA_COMPONENTE: Record<IconeCategoriaChave, ComponentType<IconeSvgProps>> = {
-  mercado: IconeMercado,
-  transporte: IconeTransporte,
-  saude: IconeSaude,
-  lazer: IconeLazer,
-  moradia: IconeMoradia,
-  contas: IconeContas,
-  outro: IconeOutro,
+  carrinho: IconeMercado,
+  carro: IconeTransporte,
+  coracao: IconeSaude,
+  play: IconeLazer,
+  casa: IconeMoradia,
+  raio: IconeContas,
+  etiqueta: IconeOutro,
 };
 
 // Type guard central -- mesma checagem usada por `validarIcone` no servidor

@@ -33,13 +33,11 @@ export const categoria = pgTable(
   {
     id: serial('id').primaryKey(),
     nome: text('nome').notNull(),
-    // Ícone escolhido opcionalmente pelo casal (spec-icone-categoria-
-    // escolhido.md) -- chave curta validada em código contra um enum
-    // fechado de 7 opções (`lib/categoria-icones.tsx`), nunca um `pgEnum` do
-    // Postgres (evita fricção de migration para adicionar uma 8ª chave numa
-    // rodada futura) nem string livre. `null` é o estado padrão/fallback
-    // permanente (círculo + inicial em vez do SVG), não um estado transitório.
-    icone: text('icone'),
+    // Ícone obrigatório e único entre as categorias ativas (CAT-15, AD-003):
+    // uma das 24 chaves de `lib/meio-a-meio/icones.ts`, validada em código,
+    // nunca um `pgEnum`. NOT NULL desde a 0014, depois do backfill
+    // `scripts/migrar-icones-categorias.ts`.
+    icone: text('icone').notNull(),
     // Marcada quando a migração de ícones deu à categoria um ícone livre por
     // falta de sugestão (CAT-17). Volta a false quando alguém salva um ícone.
     iconeRevisar: boolean('icone_revisar').notNull().default(false),
@@ -50,6 +48,9 @@ export const categoria = pgTable(
     // Índice único parcial: só categorias ativas precisam de nome único,
     // permitindo recriar uma categoria com o mesmo nome de uma já removida.
     uniqueIndex('categoria_nome_ativa_idx').on(table.nome).where(sql`removido_em is null`),
+    // Um ícone por categoria ativa (CAT-14): o banco barra a corrida entre
+    // dois usuários salvando o mesmo ícone. Remover a categoria libera o ícone.
+    uniqueIndex('categoria_icone_ativa_idx').on(table.icone).where(sql`removido_em is null`),
   ],
 );
 

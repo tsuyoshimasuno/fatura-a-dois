@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
 import { categoria, lancamento, regraCategorizacao } from '@/db/schema';
 import { ehIconeCategoriaValido } from '@/lib/categoria-icones';
+import { ICONES, sugerirIcone, type Chave } from '@/lib/meio-a-meio/icones';
 
 type ResultadoOperacao = { ok: boolean; message?: string };
 
@@ -97,6 +98,26 @@ async function existeCategoriaAtivaComNome(
   return encontradas.length > 0;
 }
 
+// Desde a 0014 toda categoria tem ícone único. Sem ícone escolhido, entra a
+// sugestão pelo nome ou o primeiro ícone livre marcado para revisão (mesma
+// regra da migração, CAT-16/CAT-17).
+async function iconeAutomatico(executor: Executor, nome: string): Promise<{ icone: Chave; iconeRevisar: boolean }> {
+  const ativas = await executor
+    .select({ nome: categoria.nome, icone: categoria.icone })
+    .from(categoria)
+    .where(isNull(categoria.removidoEm));
+  const usados = new Map(ativas.map((c) => [c.icone as Chave, c.nome]));
+  const sugestao = sugerirIcone(nome, usados);
+  if (sugestao.tipo === 'sugerido' || sugestao.tipo === 'alternativa') {
+    return { icone: sugestao.icone, iconeRevisar: false };
+  }
+  const livre = ICONES.find((item) => !usados.has(item.chave));
+  if (!livre) {
+    throw new CategoriaValidationError('Limite de 24 categorias atingido. Remova uma categoria para liberar um ícone.');
+  }
+  return { icone: livre.chave, iconeRevisar: true };
+}
+
 export async function listarCategorias() {
   return db
     .select()
@@ -145,8 +166,13 @@ export async function criarCategoria(
   let nova: typeof categoria.$inferSelect;
 
   try {
-    [nova] = await db.insert(categoria).values({ nome: nomeTratado, icone: iconeTratado }).returning();
+    const icone = iconeTratado ? { icone: iconeTratado, iconeRevisar: false } : await iconeAutomatico(db, nomeTratado);
+    [nova] = await db.insert(categoria).values({ nome: nomeTratado, ...icone }).returning();
   } catch (error) {
+    if (error instanceof CategoriaValidationError) {
+      return { ok: false, message: error.message };
+    }
+
     if (isUniqueViolation(error)) {
       return { ok: false, message: 'Já existe uma categoria ativa com esse nome.' };
     }
@@ -188,7 +214,7 @@ export async function editarCategoria(
     // removida nunca reativa a linha silenciosamente.
     atualizados = await db
       .update(categoria)
-      .set({ nome: nomeTratado, icone: iconeTratado })
+      .set(iconeTratado ? { nome: nomeTratado, icone: iconeTratado, iconeRevisar: false } : { nome: nomeTratado })
       .where(and(eq(categoria.id, categoriaId), isNull(categoria.removidoEm)))
       .returning();
   } catch (error) {
@@ -242,7 +268,8 @@ export async function removerCategoria(
           throw new CategoriaValidationError('Já existe uma categoria ativa com esse nome.');
         }
 
-        const [nova] = await tx.insert(categoria).values({ nome: nomeTratado }).returning();
+        const icone = await iconeAutomatico(tx, nomeTratado);
+        const [nova] = await tx.insert(categoria).values({ nome: nomeTratado, ...icone }).returning();
         substitutaFinalId = nova.id;
       } else if (substitutaFinalId !== null) {
         // Re-checado dentro da própria transação (não só antes de abri-la)

@@ -78,12 +78,18 @@ describe('seed do projeto de teste', () => {
       count(*) filter (where icone_revisar)::int as revisar,
       (select count(*)::int from (select icone from categoria where icone is not null group by icone having count(*) > 1) d) as icones_repetidos
       from categoria`;
-    expect({ ...cats }).toEqual({ total: 7, sem_icone: 1, revisar: 1, icones_repetidos: 1 });
-    const legadas = await sql`select nome, icone from categoria where nome in ('Mercado', 'Transporte', 'Casa') order by id`;
-    expect(legadas.map((c) => ({ ...c }))).toEqual([
-      { nome: 'Mercado', icone: 'mercado' },
-      { nome: 'Transporte', icone: 'transporte' },
-      { nome: 'Casa', icone: 'moradia' },
+    // Desde a 0014 o seed grava o estado antigo já migrado: sem nulos, sem
+    // repetidos, chaves novas, e o ícone livre marcado para revisão.
+    expect({ ...cats }).toEqual({ total: 7, sem_icone: 0, revisar: 1, icones_repetidos: 0 });
+    const icones = await sql`select nome, icone, icone_revisar from categoria order by id`;
+    expect(icones.map((c) => ({ ...c }))).toEqual([
+      { nome: 'Mercado', icone: 'carrinho', icone_revisar: false },
+      { nome: 'Transporte', icone: 'carro', icone_revisar: false },
+      { nome: 'Casa', icone: 'casa', icone_revisar: false },
+      { nome: 'Restaurantes', icone: 'talheres', icone_revisar: false },
+      { nome: 'Supermercado', icone: 'cafe', icone_revisar: true },
+      { nome: 'Farmácia', icone: 'coracao', icone_revisar: false },
+      { nome: 'Assinaturas', icone: 'raio', icone_revisar: false },
     ]);
   });
 
