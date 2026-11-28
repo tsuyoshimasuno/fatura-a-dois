@@ -545,7 +545,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T24: SplitBar and SplitEditor
+### T24: SplitBar and SplitEditor ✅
 
 **What**: `components/meio-a-meio/divisao.tsx`: a horizontal and vertical split bar, and the split editor with presets, exact amount, remove and save.
 **Where**: `components/meio-a-meio/divisao.tsx`
@@ -555,8 +555,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Editor states match `captures/lancamentos-claro.png` plus the exact-amount field (AD-001)
-- [ ] Gate check passes: build gate
+- [x] Editor states match `captures/lancamentos-claro.png` plus the exact-amount field (AD-001)
+- [x] Gate check passes: build gate
 
 **Tests**: none
 **Gate**: build

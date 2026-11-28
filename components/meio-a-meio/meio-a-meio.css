@@ -91,3 +91,84 @@
 
 /* Cartão: cantos de 16px (TEMA-01) */
 .mm-card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); }
+
+/* Barra de divisão (INI-01, INI-02, INI-06) */
+.mm-split { display: flex; height: 168px; border-radius: 18px; overflow: hidden; background: var(--rule); }
+.mm-split > div {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  overflow: hidden;
+}
+.mm-split__a { background: var(--azul); color: var(--azul-on); }
+.mm-split__b { background: var(--rosa); color: var(--rosa-on); text-align: right; }
+.mm-split__w { font-weight: 700; font-size: 15px; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.mm-split__b .mm-split__w { justify-content: flex-end; }
+.mm-split__pct { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.2); }
+.mm-split__val {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 44px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mm-vsplit { display: flex; flex-direction: column; height: 240px; border-radius: 18px; overflow: hidden; background: var(--rule); }
+.mm-vsplit > div {
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+.mm-vsplit__a { background: var(--azul); color: var(--azul-on); }
+.mm-vsplit__b { background: var(--rosa); color: var(--rosa-on); }
+.mm-vsplit__v { font-family: var(--font-display); font-weight: 800; font-size: 26px; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
+.mm-vsplit__n { font-weight: 700; font-size: 13px; white-space: nowrap; }
+.mm-mini { display: flex; height: 12px; border-radius: var(--radius-pill); overflow: hidden; background: var(--rule); }
+.mm-mini__a { background: var(--azul); }
+.mm-mini__b { background: var(--rosa); }
+
+/* Editor de divisão (LAN-05 a LAN-08, PAR-04, PAR-09) */
+.mm-divbox { display: flex; flex-direction: column; gap: 10px; }
+.mm-divbar { display: flex; height: 36px; border-radius: 10px; overflow: hidden; font-weight: 700; font-size: 12.5px; background: var(--rule); }
+.mm-divbar span { display: flex; align-items: center; padding: 0 12px; white-space: nowrap; overflow: hidden; min-width: 0; }
+.mm-divbar__a { background: var(--azul); color: var(--azul-on); }
+.mm-divbar__b { background: var(--rosa); color: var(--rosa-on); justify-content: flex-end; }
+.mm-divvalor { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--mut); flex-wrap: wrap; }
+.mm-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mm-presets { display: flex; gap: 6px; margin-right: auto; flex-wrap: wrap; }
+.mm-erro { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+
+/* Campo de texto */
+.mm-inp {
+  border: 1.5px solid var(--inb);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  color: var(--ink);
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mm-inp:focus-within { border-color: var(--ink); }
+.mm-inp input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.mm-inp--sm { padding: 5px 10px; width: 9rem; }
