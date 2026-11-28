@@ -4,12 +4,16 @@ import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
 import { categoria, lancamento, regraCategorizacao } from '@/db/schema';
-import { ehIconeCategoriaValido } from '@/lib/categoria-icones';
-import { ICONES, sugerirIcone, type Chave } from '@/lib/meio-a-meio/icones';
+import { ICONES, rotuloIcone, sugerirIcone, type Chave } from '@/lib/meio-a-meio/icones';
 
 type ResultadoOperacao = { ok: boolean; message?: string };
 
 const NOME_MAX_LENGTH = 60;
+const MAX_CATEGORIAS_ATIVAS = ICONES.length;
+
+const MENSAGEM_LIMITE = 'Limite de 24 categorias atingido. Remova uma categoria para liberar um ícone.';
+const MENSAGEM_ICONE_CORRIDA = 'Esse ícone acabou de ser usado por outra categoria. Escolha outro.';
+const MENSAGEM_ICONE_INVALIDO = 'Ícone inválido. Escolha um dos ícones da biblioteca.';
 
 // Erro esperado (validação de negócio) lançado dentro de uma transação para
 // forçar rollback e ainda assim devolver uma mensagem amigável ao chamador --
@@ -19,13 +23,22 @@ class CategoriaValidationError extends Error {}
 // Violação de unique constraint do Postgres (índice parcial de nome ativo) --
 // verificada via código de erro, nunca via checagem prévia separada da
 // escrita (mesmo padrão de mapear-cartao.ts: o guard real é o próprio banco).
+// O drizzle embrulha o erro do driver (DrizzleQueryError, com o original em
+// `cause`); procura o erro do Postgres na cadeia.
+function erroPostgres(error: unknown): { code?: unknown; constraint_name?: unknown } | null {
+  for (let atual = error; typeof atual === 'object' && atual !== null; atual = (atual as { cause?: unknown }).cause) {
+    if ('code' in atual) return atual as { code?: unknown; constraint_name?: unknown };
+  }
+  return null;
+}
+
 function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === '23505'
-  );
+  return erroPostgres(error)?.code === '23505';
+}
+
+// Corrida no ícone (CAT-14): o índice único do ícone ativo barrou a escrita.
+function isIconeEmUso(error: unknown): boolean {
+  return isUniqueViolation(error) && erroPostgres(error)?.constraint_name === 'categoria_icone_ativa_idx';
 }
 
 // Invalidação de cache é uma preocupação à parte da escrita em si -- uma
@@ -53,24 +66,22 @@ function validarNome(nome: string): string | null {
   return nomeTratado;
 }
 
-// Ícone é sempre opcional (spec-icone-categoria-escolhido.md, Never: nunca
-// obrigatório, nunca badge de pendência) -- ausente/vazio/inválido tratado
-// da mesma forma, "nenhum ícone escolhido", nunca um erro. Só uma chave que
-// não pertence ao enum fechado (`ICONES_CATEGORIA_VALIDOS`, ex. manipulação
-// direta de requisição via DevTools) cai no fallback `null`; nunca persiste
-// uma chave arbitrária.
-function validarIcone(icone: string | null): string | null {
-  if (icone === null) {
-    return null;
-  }
-
+// Ícone obrigatório, da biblioteca de 24 (CAT-15). Devolve a chave ou a
+// mensagem de recusa.
+function validarIcone(icone: string, mensagemSemIcone: string): { icone: Chave } | { message: string } {
   const iconeTratado = icone.trim();
+  if (!iconeTratado) return { message: mensagemSemIcone };
+  if (!ICONES.some((item) => item.chave === iconeTratado)) return { message: MENSAGEM_ICONE_INVALIDO };
+  return { icone: iconeTratado as Chave };
+}
 
-  if (!iconeTratado || !ehIconeCategoriaValido(iconeTratado)) {
-    return null;
-  }
-
-  return iconeTratado;
+// Ícone já de outra categoria ativa (CAT-15). A corrida entre esta checagem
+// e a escrita fica com o índice único (CAT-14).
+async function mensagemIconeUsado(icone: Chave, excluirId?: number): Promise<string | null> {
+  const condicoes = [isNull(categoria.removidoEm), eq(categoria.icone, icone)];
+  if (excluirId !== undefined) condicoes.push(sql`${categoria.id} != ${excluirId}`);
+  const [dona] = await db.select({ nome: categoria.nome }).from(categoria).where(and(...condicoes));
+  return dona ? `O ícone de ${rotuloIcone(icone)} já é da categoria ${dona.nome}. Escolha outro.` : null;
 }
 
 // `db` e uma transação (`tx`) expõem os mesmos métodos de consulta usados
@@ -98,9 +109,10 @@ async function existeCategoriaAtivaComNome(
   return encontradas.length > 0;
 }
 
-// Desde a 0014 toda categoria tem ícone único. Sem ícone escolhido, entra a
-// sugestão pelo nome ou o primeiro ícone livre marcado para revisão (mesma
-// regra da migração, CAT-16/CAT-17).
+// Ícone escolhido pelo servidor onde não há grade de ícones (criação rápida
+// num lançamento e nova categoria substituta na remoção): a sugestão pelo
+// nome ou o primeiro ícone livre marcado para revisão (mesma regra da
+// migração, CAT-16/CAT-17).
 async function iconeAutomatico(executor: Executor, nome: string): Promise<{ icone: Chave; iconeRevisar: boolean }> {
   const ativas = await executor
     .select({ nome: categoria.nome, icone: categoria.icone })
@@ -113,7 +125,7 @@ async function iconeAutomatico(executor: Executor, nome: string): Promise<{ icon
   }
   const livre = ICONES.find((item) => !usados.has(item.chave));
   if (!livre) {
-    throw new CategoriaValidationError('Limite de 24 categorias atingido. Remova uma categoria para liberar um ícone.');
+    throw new CategoriaValidationError(MENSAGEM_LIMITE);
   }
   return { icone: livre.chave, iconeRevisar: true };
 }
@@ -149,7 +161,7 @@ export async function contarRegrasPorCategoria(categoriaId: number): Promise<num
 
 export async function criarCategoria(
   nome: string,
-  icone: string | null = null
+  icone: string
 ): Promise<ResultadoOperacao & { categoria?: typeof categoria.$inferSelect }> {
   const nomeTratado = validarNome(nome);
 
@@ -157,20 +169,68 @@ export async function criarCategoria(
     return { ok: false, message: `Informe um nome de até ${NOME_MAX_LENGTH} caracteres para a categoria.` };
   }
 
-  const iconeTratado = validarIcone(icone);
+  const iconeValidado = validarIcone(icone, 'Escolha um ícone para criar a categoria.');
+  if ('message' in iconeValidado) {
+    return { ok: false, message: iconeValidado.message };
+  }
 
   if (await existeCategoriaAtivaComNome(db, nomeTratado)) {
     return { ok: false, message: 'Já existe uma categoria ativa com esse nome.' };
   }
 
-  let nova: typeof categoria.$inferSelect;
+  // Com 24 ativas todo ícone está em uso: o limite (CAT-13) vem antes.
+  const [{ ativas }] = await db.select({ ativas: count() }).from(categoria).where(isNull(categoria.removidoEm));
+  if (ativas >= MAX_CATEGORIAS_ATIVAS) {
+    return { ok: false, message: MENSAGEM_LIMITE };
+  }
 
+  const iconeUsado = await mensagemIconeUsado(iconeValidado.icone);
+  if (iconeUsado) {
+    return { ok: false, message: iconeUsado };
+  }
+
+  return inserirCategoria(nomeTratado, { icone: iconeValidado.icone, iconeRevisar: false });
+}
+
+// Criação rápida pelo seletor de categoria de um lançamento, que não tem
+// grade de ícones: o servidor escolhe o ícone (ver `iconeAutomatico`).
+export async function criarCategoriaComIconeSugerido(
+  nome: string
+): Promise<ResultadoOperacao & { categoria?: typeof categoria.$inferSelect }> {
+  const nomeTratado = validarNome(nome);
+
+  if (!nomeTratado) {
+    return { ok: false, message: `Informe um nome de até ${NOME_MAX_LENGTH} caracteres para a categoria.` };
+  }
+
+  if (await existeCategoriaAtivaComNome(db, nomeTratado)) {
+    return { ok: false, message: 'Já existe uma categoria ativa com esse nome.' };
+  }
+
+  let icone: { icone: Chave; iconeRevisar: boolean };
   try {
-    const icone = iconeTratado ? { icone: iconeTratado, iconeRevisar: false } : await iconeAutomatico(db, nomeTratado);
-    [nova] = await db.insert(categoria).values({ nome: nomeTratado, ...icone }).returning();
+    icone = await iconeAutomatico(db, nomeTratado);
   } catch (error) {
     if (error instanceof CategoriaValidationError) {
       return { ok: false, message: error.message };
+    }
+    throw error;
+  }
+
+  return inserirCategoria(nomeTratado, icone);
+}
+
+async function inserirCategoria(
+  nome: string,
+  icone: { icone: Chave; iconeRevisar: boolean }
+): Promise<ResultadoOperacao & { categoria?: typeof categoria.$inferSelect }> {
+  let nova: typeof categoria.$inferSelect;
+
+  try {
+    [nova] = await db.insert(categoria).values({ nome, ...icone }).returning();
+  } catch (error) {
+    if (isIconeEmUso(error)) {
+      return { ok: false, message: MENSAGEM_ICONE_CORRIDA };
     }
 
     if (isUniqueViolation(error)) {
@@ -193,7 +253,7 @@ export async function criarCategoria(
 export async function editarCategoria(
   categoriaId: number,
   nome: string,
-  icone: string | null = null
+  icone: string
 ): Promise<ResultadoOperacao> {
   const nomeTratado = validarNome(nome);
 
@@ -201,23 +261,36 @@ export async function editarCategoria(
     return { ok: false, message: `Informe um nome de até ${NOME_MAX_LENGTH} caracteres para a categoria.` };
   }
 
-  const iconeTratado = validarIcone(icone);
+  const iconeValidado = validarIcone(icone, 'Escolha um ícone para a categoria.');
+  if ('message' in iconeValidado) {
+    return { ok: false, message: iconeValidado.message };
+  }
 
   if (await existeCategoriaAtivaComNome(db, nomeTratado, categoriaId)) {
     return { ok: false, message: 'Já existe uma categoria ativa com esse nome.' };
+  }
+
+  const iconeUsado = await mensagemIconeUsado(iconeValidado.icone, categoriaId);
+  if (iconeUsado) {
+    return { ok: false, message: iconeUsado };
   }
 
   let atualizados: (typeof categoria.$inferSelect)[];
 
   try {
     // Guard de estado no próprio WHERE do UPDATE -- editar uma categoria já
-    // removida nunca reativa a linha silenciosamente.
+    // removida nunca reativa a linha silenciosamente. Salvar um ícone tira
+    // a marcação "Revise o ícone" (CAT-17).
     atualizados = await db
       .update(categoria)
-      .set(iconeTratado ? { nome: nomeTratado, icone: iconeTratado, iconeRevisar: false } : { nome: nomeTratado })
+      .set({ nome: nomeTratado, icone: iconeValidado.icone, iconeRevisar: false })
       .where(and(eq(categoria.id, categoriaId), isNull(categoria.removidoEm)))
       .returning();
   } catch (error) {
+    if (isIconeEmUso(error)) {
+      return { ok: false, message: MENSAGEM_ICONE_CORRIDA };
+    }
+
     if (isUniqueViolation(error)) {
       return { ok: false, message: 'Já existe uma categoria ativa com esse nome.' };
     }

@@ -365,7 +365,7 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 ---
 
-### T15: Category create/edit validation
+### T15: Category create/edit validation ✅
 
 **What**: `criarCategoria`/`editarCategoria` require a known, unused icon, cap active categories at 24, and map `23505` to the CAT-14 message.
 **Where**: `server/categorizacao/gerenciar-categorias.ts` (modify)
@@ -375,8 +375,8 @@ T27 → T28 → T29 → T30 → T31 → T32 → T33
 
 **Done when**:
 
-- [ ] Integration tests for each rejection and its exact message
-- [ ] Gate check passes: full gate
+- [x] Integration tests for each rejection and its exact message
+- [x] Gate check passes: full gate
 
 **Tests**: integration
 **Gate**: full

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { formatarData } from '@/lib/data';
 import { formatarValorEmReais } from '@/lib/moeda';
 import { corrigirCategoriaLancamento } from '@/server/categorizacao/corrigir-categoria';
-import { criarCategoria } from '@/server/categorizacao/gerenciar-categorias';
+import { criarCategoriaComIconeSugerido } from '@/server/categorizacao/gerenciar-categorias';
 import { classeCorCategoria } from '@/lib/categoria-cor';
 import { ehIconeCategoriaValido, ICONE_CATEGORIA_COMPONENTE } from '@/lib/categoria-icones';
 import { dividirLancamento, removerDivisao } from '@/server/visualizacao/dividir-lancamento';
@@ -356,7 +356,7 @@ export function LancamentoItem({ item, categorias }: LancamentoItemProps) {
     setResultadoCriacao(null);
 
     try {
-      const resposta = await criarCategoria(nome);
+      const resposta = await criarCategoriaComIconeSugerido(nome);
       if (resposta.ok && resposta.categoria) {
         setCategoriaExtra({ id: resposta.categoria.id, nome: resposta.categoria.nome });
         setCategoriaId(String(resposta.categoria.id));
