@@ -169,4 +169,43 @@ test.describe('Lançamentos', () => {
     await expect(row).toBeVisible();
     await expect(linha(page, 'Restaurante Sabor')).toBeVisible();
   });
+
+  test('LAN-12: salvar "Tudo [dono]" num lançamento dividido remove a divisão', async ({ page }) => {
+    await semear({ realinharSenha: false });
+    await abrir(page);
+    const row = linha(page, 'Restaurante Sabor');
+    await expect(row.getByRole('img', { name: 'Dividido' })).toBeVisible();
+
+    await row.getByRole('button', { name: 'Dividir Restaurante Sabor' }).click();
+    await row.getByRole('button', { name: 'Tudo Tsuyoshi', exact: true }).click();
+    await row.getByRole('button', { name: 'Salvar divisão' }).click();
+
+    await expect(row.getByRole('button', { name: 'Salvar divisão' })).toHaveCount(0, { timeout: 20_000 });
+    await expect(row.getByRole('alert')).toHaveCount(0);
+    await expect(row.getByRole('img', { name: 'Tsuyoshi' })).toBeVisible();
+
+    // Ficou salvo: depois de recarregar, é só do Tsuyoshi e sai de "Divididos".
+    await page.reload();
+    await expect(row.getByRole('img', { name: 'Tsuyoshi' })).toBeVisible();
+    await expect(row.getByRole('img', { name: 'Dividido' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Divididos' }).click();
+    await expect(row).toHaveCount(0);
+  });
+
+  test('LAN-12: salvar "Tudo [dono]" num lançamento não dividido não muda nada e não mostra erro', async ({ page }) => {
+    await semear({ realinharSenha: false });
+    await abrir(page);
+    const row = linha(page, 'Pão de Açúcar');
+    await row.getByRole('button', { name: 'Dividir Pão de Açúcar' }).click();
+    await row.getByRole('button', { name: 'Tudo Tsuyoshi', exact: true }).click();
+    await row.getByRole('button', { name: 'Salvar divisão' }).click();
+
+    await expect(row.getByRole('alert')).toHaveCount(0);
+    await expect(row.getByRole('button', { name: 'Salvar divisão' })).toHaveCount(0);
+    await expect(row.getByRole('img', { name: 'Tsuyoshi' })).toBeVisible();
+
+    await page.reload();
+    await expect(row.getByRole('img', { name: 'Tsuyoshi' })).toBeVisible();
+    await expect(row.getByRole('img', { name: 'Dividido' })).toHaveCount(0);
+  });
 });

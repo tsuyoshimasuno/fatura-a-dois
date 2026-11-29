@@ -127,6 +127,7 @@ export function LancamentoItem({ item, dono, pessoas, categorias, aberto, onAbri
             valorDivididoCentavos={dividido ? item.divisaoValorCentavos : null}
             onSalvar={salvar}
             onRemover={remover}
+            onFechar={() => onAbrir(false)}
           />
         </div>
       )}

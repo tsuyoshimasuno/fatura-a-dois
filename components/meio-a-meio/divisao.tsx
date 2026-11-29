@@ -124,6 +124,8 @@ type SplitEditorProps = {
   rotuloValor?: string;
   onSalvar: (valorParaOutroCentavos: number) => Promise<Resultado>;
   onRemover: () => Promise<Resultado>;
+  // Fecha o editor sem mudar nada (LAN-12, "Tudo [dono]" sem divisão salva).
+  onFechar?: () => void;
 };
 
 const PRESETS: { preset: Preset; rotulo: (azul: string, rosa: string) => string }[] = [
@@ -146,6 +148,7 @@ export function SplitEditor({
   rotuloValor,
   onSalvar,
   onRemover,
+  onFechar,
 }: SplitEditorProps) {
   const outro = donoCor === 'azul' ? rosa : azul;
   // Partes da pessoa azul e da rosa a partir do valor que vai para a outra pessoa.
@@ -163,6 +166,10 @@ export function SplitEditor({
   );
   const [erro, setErro] = useState<string | null>(null);
   const [emVoo, setEmVoo] = useState(false);
+  // LAN-12: o último atalho escolhido foi "Tudo [dono do cartão]" e o campo
+  // não foi mexido depois.
+  const presetDoDono: Preset = donoCor === 'azul' ? 'tudo-a' : 'tudo-b';
+  const [tudoDono, setTudoDono] = useState(false);
 
   const digitado = lerCentavos(campo);
   const paraOutroNaBarra = Number.isNaN(digitado) ? 0 : Math.min(Math.max(digitado, 0), totalCentavos);
@@ -171,6 +178,7 @@ export function SplitEditor({
 
   function escolherPreset(preset: Preset) {
     setCampo(textoCentavos(paraOutroDoPreset(preset)));
+    setTudoDono(preset === presetDoDono);
     setErro(null);
   }
 
@@ -188,6 +196,12 @@ export function SplitEditor({
   }
 
   function salvar() {
+    // LAN-12: salvar "Tudo [dono]" desfaz a divisão; sem divisão salva, nada muda.
+    if (tudoDono) {
+      if (valorDivididoCentavos !== null) void executar(onRemover);
+      else onFechar?.();
+      return;
+    }
     const valor = lerCentavos(campo);
     const mensagem = validarValorDivisao(Number.isNaN(valor) ? 0 : valor, totalCentavos);
     if (mensagem) {
@@ -218,6 +232,7 @@ export function SplitEditor({
             value={campo}
             onChange={(e) => {
               setCampo(e.target.value);
+              setTudoDono(false);
               setErro(null);
             }}
           />
