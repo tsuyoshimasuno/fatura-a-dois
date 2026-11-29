@@ -208,4 +208,39 @@ test.describe('Lançamentos', () => {
     await expect(row.getByRole('img', { name: 'Tsuyoshi' })).toBeVisible();
     await expect(row.getByRole('img', { name: 'Dividido' })).toHaveCount(0);
   });
+
+  test('LAN-12: "Tudo Milena" num lançamento da Milena remove a divisão, e sem divisão não mostra erro', async ({ page }) => {
+    await semear({ realinharSenha: false });
+    await abrir(page);
+    const row = linha(page, 'Drogasil');
+    await expect(row.getByRole('img', { name: 'Milena' })).toBeVisible();
+
+    // Sem divisão: "Tudo Milena" fecha o editor sem erro e nada muda.
+    await row.getByRole('button', { name: 'Dividir Drogasil' }).click();
+    await row.getByRole('button', { name: 'Tudo Milena', exact: true }).click();
+    await row.getByRole('button', { name: 'Salvar divisão' }).click();
+    await expect(row.getByRole('alert')).toHaveCount(0);
+    await expect(row.getByRole('button', { name: 'Salvar divisão' })).toHaveCount(0, { timeout: 20_000 });
+    await expect(row.getByRole('img', { name: 'Milena' })).toBeVisible();
+
+    // Divide 50/50 e salva.
+    await row.getByRole('button', { name: 'Dividir Drogasil' }).click();
+    await row.getByRole('button', { name: '50/50', exact: true }).click();
+    await row.getByRole('button', { name: 'Salvar divisão' }).click();
+    await expect(row.getByRole('button', { name: 'Salvar divisão' })).toHaveCount(0, { timeout: 20_000 });
+    await expect(row.getByRole('img', { name: 'Dividido' })).toBeVisible();
+
+    // "Tudo Milena" remove a divisão.
+    await row.getByRole('button', { name: 'Dividir Drogasil' }).click();
+    await row.getByRole('button', { name: 'Tudo Milena', exact: true }).click();
+    await row.getByRole('button', { name: 'Salvar divisão' }).click();
+    await expect(row.getByRole('button', { name: 'Salvar divisão' })).toHaveCount(0, { timeout: 20_000 });
+    await expect(row.getByRole('alert')).toHaveCount(0);
+
+    await page.reload();
+    await expect(row.getByRole('img', { name: 'Milena' })).toBeVisible();
+    await expect(row.getByRole('img', { name: 'Dividido' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Divididos' }).click();
+    await expect(row).toHaveCount(0);
+  });
 });
