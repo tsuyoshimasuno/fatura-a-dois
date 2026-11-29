@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { test as authTest } from '../fixtures/auth';
 import { contrastRatio } from '../lib/wcag-contrast';
+import { CONTA_TSUYOSHI } from '../seed/contas-teste';
+import { definirTemaSalvo } from '../seed/tema-teste';
 
 // Checa os pares texto/fundo (e borda/fundo) documentados em app/globals.css
 // contra o mínimo WCAG AA aplicável, lendo os valores reais resolvidos no DOM
@@ -36,8 +38,10 @@ const PARES: ParDeContraste[] = [
   { id: 'accent-fg-on-category-6', nome: 'accent-foreground sobre category-color-6 (.category-icon)', fgVar: '--accent-foreground', bgVar: '--category-color-6', minimo: 4.5 },
   { id: 'muted-fg-on-background', nome: 'muted-foreground sobre background', fgVar: '--muted-foreground', bgVar: '--background', minimo: 4.5 },
   { id: 'muted-fg-on-surface', nome: 'muted-foreground sobre surface', fgVar: '--muted-foreground', bgVar: '--surface', minimo: 4.5 },
-  { id: 'border-on-surface', nome: 'border sobre surface (elemento gráfico)', fgVar: '--border', bgVar: '--surface', minimo: 3.0 },
-  { id: 'border-on-background', nome: 'border sobre background (elemento gráfico)', fgVar: '--border', bgVar: '--background', minimo: 3.0 },
+  // AD-014: o contorno que precisa ser identificável é o dos campos (--inp,
+  // também --color-input); a linha --inb de cartões e divisórias é decorativa.
+  { id: 'input-outline-on-surface', nome: 'contorno de campo (--inp) sobre surface (elemento gráfico)', fgVar: '--inp', bgVar: '--surface', minimo: 3.0 },
+  { id: 'input-outline-on-background', nome: 'contorno de campo (--inp) sobre background (elemento gráfico)', fgVar: '--inp', bgVar: '--background', minimo: 3.0 },
   // Story 9.1 -- token novo (--surface-sidebar), exclusivo do chrome de
   // navegação (ver `--color-sidebar`/`.sidebar` em app/globals.css). Os
   // testes autenticados de sidebar abaixo já cobrem estados compostos
@@ -46,7 +50,7 @@ const PARES: ParDeContraste[] = [
   // ele em repouso (rótulo inativo/`--border` de separadores), sem
   // depender de sessão autenticada.
   { id: 'foreground-on-surface-sidebar', nome: 'foreground sobre surface-sidebar', fgVar: '--foreground', bgVar: '--surface-sidebar', minimo: 4.5 },
-  { id: 'border-on-surface-sidebar', nome: 'border sobre surface-sidebar (elemento gráfico)', fgVar: '--border', bgVar: '--surface-sidebar', minimo: 3.0 },
+  { id: 'input-outline-on-surface-sidebar', nome: 'contorno de campo (--inp) sobre surface-sidebar (elemento gráfico)', fgVar: '--inp', bgVar: '--surface-sidebar', minimo: 3.0 },
   // Story 9.1 (achado do review adversarial) -- `--highlight` tem valor NOVO
   // nesta story (era calibrado contra fundos claro-médios que não existem
   // mais) e já é consumido em produção (card "Casal" de
@@ -212,31 +216,30 @@ for (const colorScheme of MODOS_DE_COR) {
   });
 }
 
-// Story 8.1 -- achado real do review adversarial (Blind Hunter): o hover/
-// ativo intensificado de `sidebar-nav` (0.05→0.08 claro, 0.06→0.1 escuro no
-// painel mobile; `--color-sidebar-accent` via color-mix no desktop) só tinha
-// verificação de contraste calculada à mão num comentário de
-// `app/globals.css`, sem nenhum teste automatizado -- ao contrário de todo
-// outro valor sensível a contraste deste projeto (PARES acima, Alert
-// destructive). Precisa da sessão autenticada real (fixture `../fixtures/
-// auth`, nunca autenticação autônoma contra o Supabase) porque a sidebar só
-// existe dentro do grupo `(app)`.
-// Viewport mobile explícito (`.sidebar-nav-link` some via CSS a partir de
-// 768px, ver globals.css) -- sem isto o Playwright roda no viewport desktop
-// padrão e os testes mobile falham por elemento "not visible", não por
-// contraste real (achado do primeiro `test:e2e` desta suíte nova).
+// Navegação Meio a Meio (T33): barra do topo no computador e barra de abas no
+// celular, nos dois temas. O tema vem do perfil da conta de teste (o botão de
+// lua/sol salva lá), não da preferência do aparelho. Precisa da sessão
+// autenticada (fixture `../fixtures/auth`), porque a navegação só existe no
+// grupo `(app)`.
 const VIEWPORT_MOBILE = { width: 375, height: 800 };
 const VIEWPORT_DESKTOP = { width: 1280, height: 800 };
+const TEMA_DO_MODO = { light: 'claro', dark: 'escuro' } as const;
 
 for (const colorScheme of MODOS_DE_COR) {
-  authTest.describe(`contraste WCAG AA -- navegação da sidebar -- modo ${colorScheme}`, () => {
+  authTest.describe(`contraste WCAG AA -- navegação -- modo ${colorScheme}`, () => {
+    authTest.beforeEach(async ({ context }) => {
+      await definirTemaSalvo(CONTA_TSUYOSHI, TEMA_DO_MODO[colorScheme]);
+      await context.clearCookies({ name: 'tema' });
+    });
+
+    authTest.afterAll(async () => {
+      await definirTemaSalvo(CONTA_TSUYOSHI, null);
+    });
+
     async function corDoElemento(locator: import('@playwright/test').Locator) {
       return locator.evaluate((el) => {
-        // Mesma técnica de normalização via canvas do teste "Alert
-        // destructive" acima (Tailwind v4 resolve color-mix()/opacidade via
-        // oklab(), que um parser de regex simples não entende) -- duplicada
-        // aqui porque funções passadas a `page.evaluate`/`locator.evaluate`
-        // rodam serializadas no navegador, sem acesso a closures externas.
+        // Normaliza qualquer cor CSS para rgb() desenhando num canvas 1x1, e
+        // compõe as camadas translúcidas de fundo até a primeira opaca.
         function paraRgb(cor: string): string {
           if (!CSS.supports('color', cor)) {
             throw new Error(`Cor computada não reconhecida pelo navegador: "${cor}"`);
@@ -251,27 +254,6 @@ for (const colorScheme of MODOS_DE_COR) {
           return a === 255 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${a / 255})`;
         }
 
-        // O fundo real de `.sidebar-nav-link`/`SidebarMenuButton` é a
-        // composição de N camadas translúcidas empilhadas (o próprio
-        // hover/ativo em rgba/color-mix, por cima do fundo sólido da
-        // sidebar) -- não um único `background-color`. Sobe a árvore
-        // coletando toda camada não totalmente transparente até achar a
-        // primeira 100% opaca, depois PINTA as camadas em ordem (da mais
-        // externa/opaca para a mais interna) no mesmo canvas 1x1 -- o
-        // próprio compositor 2D do navegador faz o alpha-blend correto
-        // camada a camada, em vez de reimplementar a matemática à mão.
-        //
-        // Cada camada passa primeiro por `paraRgb` (normaliza para
-        // `rgb()`/`rgba()` real via canvas) ANTES de examinar o alpha --
-        // achado real: uma primeira versão lia `alpha` direto do
-        // `background-color` bruto via regex `rgba?(...)`, que não casa com
-        // o formato `oklab(...)` que o Chromium reporta para o resultado de
-        // `color-mix()` (mesmo formato documentado no teste "Alert
-        // destructive" acima) -- qualquer camada nesse formato caía no
-        // `alpha === undefined ? 1` e era tratada como 100% opaca sem ser,
-        // parando a subida cedo demais e produzindo um contraste calculado
-        // sobre a cor errada (confirmado rodando contra a sidebar desktop:
-        // devolvia ~1.04:1 em vez do valor real).
         const camadas: string[] = [];
         let no: Element | null = el;
         while (no) {
@@ -284,7 +266,7 @@ for (const colorScheme of MODOS_DE_COR) {
           }
           no = no.parentElement;
         }
-        camadas.reverse(); // opaco (fundo real) primeiro, hover/ativo do elemento por último
+        camadas.reverse();
 
         const canvas = document.createElement('canvas');
         canvas.width = 1;
@@ -295,68 +277,47 @@ for (const colorScheme of MODOS_DE_COR) {
           ctx.fillRect(0, 0, 1, 1);
         }
         const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-        const bg = `rgb(${r}, ${g}, ${b})`; // composição final é sempre opaca (base opaca garantida pelo loop acima)
-
-        return { fg: paraRgb(getComputedStyle(el).color), bg };
+        return { fg: paraRgb(getComputedStyle(el).color), bg: `rgb(${r}, ${g}, ${b})` };
       });
     }
 
-    authTest('sidebar mobile: item ativo, texto sobre o próprio fundo (mínimo 4.5:1)', async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      await page.setViewportSize(VIEWPORT_MOBILE);
-      await page.goto('/categorias');
-      // `.sidebar-nav-link` só fica visível (fora do off-canvas) com o painel
-      // aberto -- mesmo elemento existe sempre no DOM (nav.tsx), só a
-      // posição/CSS muda com `menuAberto`.
-      await page.getByRole('button', { name: 'Abrir menu' }).click();
-
-      const linkAtivo = page.locator('.sidebar-nav-link.ativo').first();
-      await expect(linkAtivo).toBeVisible();
-
-      const { fg, bg } = await corDoElemento(linkAtivo);
+    async function esperarContraste(locator: import('@playwright/test').Locator, rotulo: string) {
+      const { fg, bg } = await corDoElemento(locator);
       const ratio = contrastRatio(fg, bg);
+      expect(ratio, `${rotulo} (${colorScheme}): ${fg} sobre ${bg} = ${ratio.toFixed(2)}:1, mínimo exigido 4.5:1`).toBeGreaterThanOrEqual(4.5);
+    }
 
-      expect(
-        ratio,
-        `sidebar mobile ativo (${colorScheme}): ${fg} sobre ${bg} = ${ratio.toFixed(2)}:1, mínimo exigido 4.5:1`,
-      ).toBeGreaterThanOrEqual(4.5);
-    });
-
-    authTest('sidebar mobile: hover, texto sobre o próprio fundo (mínimo 4.5:1)', async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
-      await page.setViewportSize(VIEWPORT_MOBILE);
-      await page.goto('/categorias');
-      await page.getByRole('button', { name: 'Abrir menu' }).click();
-
-      // Link inativo (Início) para isolar o estado `:hover` do `.ativo`.
-      const linkInativo = page.locator('.sidebar-nav-link:not(.ativo)').first();
-      await expect(linkInativo).toBeVisible();
-      await linkInativo.hover();
-
-      const { fg, bg } = await corDoElemento(linkInativo);
-      const ratio = contrastRatio(fg, bg);
-
-      expect(
-        ratio,
-        `sidebar mobile hover (${colorScheme}): ${fg} sobre ${bg} = ${ratio.toFixed(2)}:1, mínimo exigido 4.5:1`,
-      ).toBeGreaterThanOrEqual(4.5);
-    });
-
-    authTest('sidebar desktop: item ativo, texto sobre o próprio fundo (mínimo 4.5:1)', async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
+    authTest('barra do topo: item ativo, texto sobre o próprio fundo (mínimo 4.5:1)', async ({ page }) => {
       await page.setViewportSize(VIEWPORT_DESKTOP);
       await page.goto('/categorias');
+      const ativo = page.getByRole('navigation', { name: 'Navegação principal' }).locator('a[aria-current="page"]');
+      await expect(ativo).toHaveText('Categorias');
+      await esperarContraste(ativo, 'barra do topo, ativo');
+    });
 
-      const linkAtivo = page.locator('[data-sidebar="menu-button"][data-active="true"]').first();
-      await expect(linkAtivo).toBeVisible();
+    authTest('barra do topo: item inativo em hover, texto sobre o próprio fundo (mínimo 4.5:1)', async ({ page }) => {
+      await page.setViewportSize(VIEWPORT_DESKTOP);
+      await page.goto('/categorias');
+      const inativo = page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Parcelas' });
+      await esperarContraste(inativo, 'barra do topo, inativo');
+      await inativo.hover();
+      await esperarContraste(inativo, 'barra do topo, inativo em hover');
+    });
 
-      const { fg, bg } = await corDoElemento(linkAtivo);
-      const ratio = contrastRatio(fg, bg);
+    authTest('barra do topo: selo de pendência e "Enviar fatura" (mínimo 4.5:1)', async ({ page }) => {
+      await page.setViewportSize(VIEWPORT_DESKTOP);
+      await page.goto('/categorias');
+      const selo = page.getByRole('navigation', { name: 'Navegação principal' }).locator('.mm-cnt').first();
+      if (await selo.count()) await esperarContraste(selo, 'selo de pendência');
+      await esperarContraste(page.getByRole('banner').getByRole('link', { name: 'Enviar fatura' }), '"Enviar fatura"');
+    });
 
-      expect(
-        ratio,
-        `sidebar desktop ativo (${colorScheme}): ${fg} sobre ${bg} = ${ratio.toFixed(2)}:1, mínimo exigido 4.5:1`,
-      ).toBeGreaterThanOrEqual(4.5);
+    authTest('barra de abas do celular: item ativo e inativo (mínimo 4.5:1)', async ({ page }) => {
+      await page.setViewportSize(VIEWPORT_MOBILE);
+      await page.goto('/categorias');
+      const abas = page.getByRole('navigation', { name: 'Navegação', exact: true });
+      await esperarContraste(abas.locator('a[aria-current="page"]'), 'aba ativa');
+      await esperarContraste(abas.getByRole('link', { name: 'Parcelas' }), 'aba inativa');
     });
   });
 }

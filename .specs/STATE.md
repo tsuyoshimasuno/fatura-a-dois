@@ -92,6 +92,42 @@
 **Decision**: Each account holds a display name. The two accounts are set to "Tsuyoshi" and "Milena". When an account has no display name, the name derived from the e-mail is the fallback. Person colours key on the account, not on the derived name.
 **Rationale**: user: "4 - deve aparecer Milena".
 
+### AD-011 (active): Azul do tema escuro passa no contraste (meio-a-meio)
+
+**Status**: active
+**Date**: 2026-11-28
+**Context**: White text on the capture's dark-theme blue `#4d6bfa` is 4.38:1, below TEMA-06's 4.5:1.
+**Question asked**: "No tema escuro, o texto branco sobre o azul do Tsuyoshi (#4d6bfa) tem contraste 4,38 [...] Azul um tom abaixo (#4a66f7, 4,63) ou texto preto sobre azul?"
+**Decision**: Dark-theme blue becomes `#4a66f7`; text on it stays white.
+**Rationale**: user chose "Azul um tom abaixo (Recomendado)".
+
+### AD-012 (active): Pílula de porcentagem com véu escuro (meio-a-meio)
+
+**Status**: active
+**Date**: 2026-11-28
+**Context**: The split-bar percentage pill is a white 20% tint under white text: 3.71:1 on light pink, 3.18:1 on dark blue.
+**Question asked**: "A pílula de porcentagem na barra de divisão [...] Fundo escuro translúcido ou sem pílula?"
+**Decision**: The pill uses a black 18% tint in both themes.
+**Rationale**: user chose "Fundo escuro translúcido (Recomendado)".
+
+### AD-013 (active): Início com cartão pendente (meio-a-meio)
+
+**Status**: active
+**Date**: 2026-11-28
+**Context**: The capture shows the split bar, the ownerless notice and a pending-card badge together. Ownerless lançamentos exist only while a card is pending, and INI-05 replaces the split bar in that state.
+**Question asked**: "Manter assim ou mostrar a barra sempre?"
+**Decision**: Keep INI-05: with a pending card, the pending-card notice replaces the split bar and the ownerless notice (INI-03) stays.
+**Rationale**: user chose "Manter assim (Recomendado)".
+
+### AD-014 (active): Contorno dos campos de digitar com 3:1 (meio-a-meio)
+
+**Status**: active
+**Date**: 2026-11-28
+**Context**: The binding outline token `--inb` (`#cfd1d8` light, `#3a3d46` dark) gives 1.5:1 against the surfaces. Form inputs need 3:1 to be identifiable, and the login inputs looked outline-less.
+**Question asked**: "As bordas dos campos de formulário [...] Escurecer só os campos, escurecer todas as bordas, ou manter como está?"
+**Decision**: Text inputs, selects and textareas get a stronger outline: `#878b95` light, `#6b6f7a` dark, both 3:1 or more on card and paper. Card and divider lines keep the capture's light rule as decoration.
+**Rationale**: user chose "Escurecer só os campos (Recomendado)".
+
 ## Handoff
 
 Feature `meio-a-meio`, branch `tlc-spec-driven-test`, as of 2026-11-28:

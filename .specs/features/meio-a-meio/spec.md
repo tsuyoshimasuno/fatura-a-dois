@@ -74,7 +74,7 @@ The couple finds the current interface lifeless ("zuada, feia, sem vida"). Earli
 
 **Acceptance Criteria**:
 
-1. The system SHALL render Tsuyoshi's account in blue (`#2443d6` light, `#4d6bfa` dark) and the other account in pink (`#d42a6b` light, `#ff6fa5` dark).  <!-- PES-01 -->
+1. The system SHALL render Tsuyoshi's account in blue (`#2443d6` light, `#4a66f7` dark, per AD-011) and the other account in pink (`#d42a6b` light, `#ff6fa5` dark).  <!-- PES-01 -->
 2. The system SHALL mark each lançamento, card and installment purchase with its owner's person marker: a filled circle with the initial in that person's colour.  <!-- PES-02 -->
 3. WHERE a lançamento or installment purchase is divided the system SHALL show a marker split in half, blue and pink.  <!-- PES-03 -->
 4. WHERE a lançamento belongs to a card with no owner the system SHALL show a dashed marker with "?" and hatch the row.  <!-- PES-04 -->
@@ -330,6 +330,10 @@ The couple finds the current interface lifeless ("zuada, feia, sem vida"). Earli
 | D2: "vence 10/dez" on Início (desktop and mobile) | Nothing (no due date is stored) | y - AD-007 |
 | D3: Parcelas legend "Compras divididas entram metade para cada um" | "Compras divididas entram na proporção da divisão" | y - AD-008 |
 | D4: Mobile header with brand and theme toggle only | Brand, "Enviar fatura" button and theme toggle | y - AD-009 |
+| D5: Dark-theme blue `#4d6bfa` under white text (4.38:1) | Dark-theme blue `#4a66f7` (4.63:1) | y - AD-011 |
+| D6: Split-bar percentage pill as a white 20% tint under white text | Pill as a black 18% tint | y - AD-012 |
+| D7: Início with split bar, ownerless notice and a pending-card badge together | With a pending card, the pending-card notice replaces the split bar (INI-05) and the ownerless notice stays (INI-03) | y - AD-013 |
+| D8: Form input outlines in the light rule (`#cfd1d8` / `#3a3d46`, 1.5:1) | Input outlines `#878b95` light / `#6b6f7a` dark (3:1 or more); card and divider lines unchanged | y - AD-014 |
 
 ## Sources
 
