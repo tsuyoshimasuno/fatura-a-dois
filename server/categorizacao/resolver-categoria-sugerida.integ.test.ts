@@ -61,6 +61,9 @@ describe('resolverCategoriaSugerida', () => {
     await regra('apple.com/billsao paulobra', 'Assinaturas', 60);
 
     expect(await resolverCategoriaSugerida('Uber Xsao Paulobra')).toBeNull();
+    // Mesmo prefixo de meio de pagamento, lojas diferentes, mesma cidade colada.
+    await regra('pag*joaosao paulobra', 'Mercado', 1);
+    expect(await resolverCategoriaSugerida('Pag*Mariasao Paulobra')).toBeNull();
     // A regra curta no formato de outubro ainda serve à mesma loja no formato de novembro.
     expect(await resolverCategoriaSugerida('Apple.com/bill    Sao Paulo     Bra')).toBe(cat.Assinaturas);
   });

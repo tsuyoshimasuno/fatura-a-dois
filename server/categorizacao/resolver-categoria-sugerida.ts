@@ -16,7 +16,10 @@ type Executor = Pick<typeof db, 'select'>;
 const LIMIAR_SIMILARIDADE = 0.3;
 // Caracteres do começo do nome-base que a regra parecida (sem ser compatível)
 // tem de compartilhar com o lançamento (spec parcelas-duplicadas, CATS-03).
-const INICIO_DA_LOJA = 4;
+// Oito, não quatro: prefixos de meio de pagamento ("pag*", "ifd*", "mp *",
+// "shopee *") são comuns a lojas diferentes, e com quatro a cidade colada
+// ainda decidia ("Pag*Mariasao Paulobra" pegava a categoria de "Pag*Joao...").
+const INICIO_DA_LOJA = 8;
 
 // Única função de resolução de categoria sugerida (AD-3) -- nenhum outro
 // ponto do código deve decidir isso de forma independente. Recebe o
