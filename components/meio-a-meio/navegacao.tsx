@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CalendarClock, CreditCard, Home, Receipt, Tag } from 'lucide-react';
+import { COOKIE_TEMA_PENDENTE, valorCookieTema } from '@/lib/meio-a-meio/tema';
 import { salvarTema } from '@/server/perfil/salvar-tema';
 import { BrandMark } from './marcadores';
 import { useToast } from './toast';
@@ -21,7 +22,6 @@ const LINKS = [
 ];
 
 const MENSAGEM_FALHA_TEMA = 'Não foi possível salvar o tema. Ele vale só neste aparelho por enquanto.';
-const UM_ANO_EM_SEGUNDOS = 60 * 60 * 24 * 365;
 
 function IconeLua() {
   return (
@@ -41,9 +41,10 @@ function IconeSol() {
 }
 
 // Lua no tema claro, sol no escuro (o CSS escolhe pela classe do <html>).
-// Troca o tema na hora, sem recarregar (TEMA-02), grava o cookie neste
-// aparelho e salva na conta (TEMA-03). Se salvar falhar, o tema fica e
-// aparece o aviso de TEMA-05.
+// Troca o tema na hora, sem recarregar (TEMA-02) e salva na conta (TEMA-03).
+// Até a conta confirmar, a escolha fica no cookie de sessão `tema_pendente`
+// desta conta: se salvar falhar, o tema fica nesta sessão e aparece o aviso
+// de TEMA-05.
 export function ThemeToggle() {
   const [toast, setAviso] = useToast();
 
@@ -53,11 +54,13 @@ export function ThemeToggle() {
     html.classList.toggle('dark', escuro);
     html.classList.toggle('light', !escuro);
     const tema = escuro ? 'escuro' : 'claro';
-    document.cookie = `tema=${tema}; path=/; max-age=${UM_ANO_EM_SEGUNDOS}; samesite=lax`;
+    const conta = html.dataset.conta;
+    if (conta) document.cookie = `${COOKIE_TEMA_PENDENTE}=${valorCookieTema(conta, tema)}; path=/; samesite=lax`;
 
     try {
       const resultado = await salvarTema(tema);
-      if (!resultado.ok) setAviso(resultado.message ?? MENSAGEM_FALHA_TEMA);
+      if (resultado.ok) document.cookie = `${COOKIE_TEMA_PENDENTE}=; path=/; max-age=0; samesite=lax`;
+      else setAviso(resultado.message ?? MENSAGEM_FALHA_TEMA);
     } catch {
       setAviso(MENSAGEM_FALHA_TEMA);
     }

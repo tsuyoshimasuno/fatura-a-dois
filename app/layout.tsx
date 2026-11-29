@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { resolverTema, type Tema } from "@/lib/meio-a-meio/tema";
+import { COOKIE_TEMA, COOKIE_TEMA_PENDENTE, decidirTemaDaPagina, type Tema } from "@/lib/meio-a-meio/tema";
 import { obterTemaSalvo } from "@/server/perfil/perfil";
 import "./globals.css";
 
@@ -27,44 +27,56 @@ export const metadata: Metadata = {
 
 const UM_ANO_EM_SEGUNDOS = 60 * 60 * 24 * 365;
 
-// Sem cookie e sem tema salvo, segue o aparelho (TEMA-04): copia
+// Sem tema decidido, segue o aparelho (TEMA-04): copia
 // `prefers-color-scheme` para a classe antes da primeira pintura, para os
 // utilitários `dark:` valerem também.
 const SCRIPT_TEMA_DO_APARELHO = `(function(){try{var d=window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.add(d?'dark':'light')}catch(e){}})()`;
 
-// Tema da conta sem cookie neste aparelho: grava o cookie para as próximas
-// páginas não precisarem ler o perfil (um Server Component não grava cookie).
-function scriptGravarCookie(tema: Tema): string {
-  return `document.cookie='tema=${tema}; path=/; max-age=${UM_ANO_EM_SEGUNDOS}; samesite=lax'`;
+// Regrava (ou apaga, com '') o cache `tema` deste navegador, já que um
+// Server Component não grava cookie.
+function scriptGravarCookie(valor: string): string {
+  const idade = valor === "" ? 0 : UM_ANO_EM_SEGUNDOS;
+  return `document.cookie='${COOKIE_TEMA}=${valor}; path=/; max-age=${idade}; samesite=lax'`;
 }
 
-// O tema da conta de quem está logado, ou null (sem sessão, sem tema salvo
-// ou falha ao ler: segue o aparelho).
-async function temaDaConta(): Promise<Tema | null> {
+// Quem está logado e o tema salvo na conta. `salvo` é undefined quando a
+// leitura falha (vale então o cache do cookie desta conta).
+async function contaETema(): Promise<{ usuarioId: string | null; salvo: Tema | null | undefined }> {
+  let usuarioId: string | null = null;
   try {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    return user ? await obterTemaSalvo(user.id) : null;
+    if (!user) return { usuarioId: null, salvo: null };
+    usuarioId = user.id;
+    return { usuarioId, salvo: await obterTemaSalvo(user.id) };
   } catch (error) {
     console.error("Falha ao ler o tema salvo:", error);
-    return null;
+    return { usuarioId, salvo: undefined };
   }
 }
 
-// TEMA-07: o tema escolhido (cookie `tema`, espelho de `perfil.tema`) ou o
-// salvo na conta já sai no HTML do servidor, sem piscar o outro tema.
+// AD-002 / TEMA-03 / TEMA-07: com sessão, o tema salvo na conta já sai no
+// HTML do servidor, sem piscar o outro tema. O cookie `tema` é só cache da
+// primeira pintura, amarrado à conta e regravado quando discorda dela.
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookie = (await cookies()).get("tema")?.value;
-  const doCookie = resolverTema(cookie, null);
-  const tema = doCookie ?? resolverTema(null, await temaDaConta());
+  const jar = await cookies();
+  const { usuarioId, salvo } = await contaETema();
+  const { tema, gravarCookie } = decidirTemaDaPagina({
+    usuarioId,
+    salvo,
+    cookie: jar.get(COOKIE_TEMA)?.value,
+    pendente: jar.get(COOKIE_TEMA_PENDENTE)?.value,
+  });
   const classeTema = tema === "escuro" ? "dark" : tema === "claro" ? "light" : "";
-  const script = tema === null ? SCRIPT_TEMA_DO_APARELHO : doCookie === null ? scriptGravarCookie(tema) : null;
+  const scripts = [tema === null ? SCRIPT_TEMA_DO_APARELHO : null, gravarCookie === null ? null : scriptGravarCookie(gravarCookie)]
+    .filter(Boolean)
+    .join(";");
 
   return (
     <html
@@ -72,8 +84,10 @@ export default async function RootLayout({
       // O script do aparelho acrescenta a classe antes da hidratação.
       suppressHydrationWarning
       className={`${classeTema} ${bricolage.variable} ${figtree.variable}`.trim()}
+      // A conta dona dos cookies de tema que o botão de tema grava.
+      data-conta={usuarioId ?? undefined}
     >
-      <head>{script && <script dangerouslySetInnerHTML={{ __html: script }} />}</head>
+      <head>{scripts ? <script dangerouslySetInnerHTML={{ __html: scripts }} /> : null}</head>
       <body>{children}</body>
     </html>
   );

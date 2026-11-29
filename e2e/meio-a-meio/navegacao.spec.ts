@@ -1,6 +1,6 @@
 import type { Page, Request } from '@playwright/test';
 import { expect, test } from '../fixtures/auth';
-import { CONTA_TSUYOSHI } from '../seed/contas-teste';
+import { CONTA_MILENA, CONTA_TSUYOSHI, senhaTeste } from '../seed/contas-teste';
 import { definirTemaSalvo } from '../seed/tema-teste';
 
 // Fundo da página em cada tema (captures/inicio-claro.png e inicio-escuro.png).
@@ -63,6 +63,44 @@ test.describe('tema pelo botão de lua/sol', () => {
       await expect(outraPagina.locator('body')).toHaveCSS('background-color', FUNDO_ESCURO);
     } finally {
       await outro.close();
+    }
+  });
+
+  test('TEMA-03: um aparelho que já tem o cookie abre no tema salvo depois na conta, e o cookie é regravado', async ({ page, context }) => {
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    // Este aparelho já guardou o cookie de tema.
+    await expect.poll(async () => (await context.cookies()).find((c) => c.name === 'tema')?.value ?? '').toMatch(/\.claro$/);
+
+    // Outro aparelho troca o tema da conta.
+    await definirTemaSalvo(CONTA_TSUYOSHI, 'escuro');
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.locator('body')).toHaveCSS('background-color', FUNDO_ESCURO);
+    await expect.poll(async () => (await context.cookies()).find((c) => c.name === 'tema')?.value ?? '').toMatch(/\.escuro$/);
+  });
+
+  test('TEMA-03: uma segunda conta no mesmo navegador abre no tema dela', async ({ page, context }) => {
+    await definirTemaSalvo(CONTA_TSUYOSHI, 'escuro');
+    await definirTemaSalvo(CONTA_MILENA, 'claro');
+    try {
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+      await expect.poll(async () => (await context.cookies()).some((c) => c.name === 'tema')).toBe(true);
+
+      // Sai a sessão do Tsuyoshi; o cookie de tema fica no navegador.
+      await context.clearCookies({ name: /^sb-/ });
+      await page.goto('/login');
+      await page.getByLabel('E-mail').fill(CONTA_MILENA);
+      await page.getByLabel('Senha').fill(senhaTeste());
+      await page.getByRole('button', { name: 'Entrar' }).click();
+      await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 });
+
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveClass(/\blight\b/);
+      await expect(page.locator('body')).toHaveCSS('background-color', FUNDO_CLARO);
+    } finally {
+      await definirTemaSalvo(CONTA_MILENA, null);
     }
   });
 
