@@ -250,6 +250,7 @@ export async function processarUpload(
             totalParcelas: item.parcelaTotal,
             competenciaAno: ano,
             competenciaMes: mes,
+            data: item.data,
           });
           const divisaoHerdada = await obterDivisaoHerdadaDaCompra(tx, compraParceladaId);
           // Clamp ao valor real desta parcela (achado real do review

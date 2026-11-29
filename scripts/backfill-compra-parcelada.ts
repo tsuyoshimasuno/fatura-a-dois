@@ -35,6 +35,7 @@ async function main() {
         totalParcelas: item.parcelaTotal!,
         competenciaAno: item.competenciaAno,
         competenciaMes: item.competenciaMes,
+        data: item.data,
       });
 
       await tx.update(lancamento).set({ compraParceladaId }).where(eq(lancamento.id, item.id));

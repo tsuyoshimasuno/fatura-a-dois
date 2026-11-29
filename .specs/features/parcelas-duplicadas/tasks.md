@@ -74,7 +74,7 @@ T4 → T5
 
 ---
 
-### T2: Identify a purchase by card, purchase date, value and count
+### T2: Identify a purchase by card, purchase date, value and count ✅
 
 **What**: `identificarOuCriarCompraParcelada` receives the row's purchase date and first looks for existing purchases with the same card, value and count that have an installment on that date and a compatible base name; links to the oldest, else creates one as today.
 **Where**: `server/parcelas/identificar-compra-parcelada.ts` (modify; the one-line `data` argument at its call site in `upload.ts` belongs to this change)

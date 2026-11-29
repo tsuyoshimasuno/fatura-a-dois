@@ -1,6 +1,7 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { compraParcelada, lancamento } from '@/db/schema';
+import { nomesCompativeis } from '@/lib/parcelas/nome-base';
 import { normalizarEstabelecimento } from '@/server/shared/normalizar-estabelecimento';
 
 // `db` e uma transação (`tx`) expõem os mesmos métodos de consulta usados
@@ -17,7 +18,43 @@ export type IdentificarCompraParceladaInput = {
   totalParcelas: number;
   competenciaAno: number;
   competenciaMes: number;
+  // Data da linha na fatura (AAAA-MM-DD). Numa parcela, o Itaú repete a data
+  // original da compra em todas as parcelas.
+  data: string;
 };
+
+// Compra já existente da mesma compra real (spec parcelas-duplicadas,
+// PARC-01/03/04): mesmo cartão, valor da parcela e total de parcelas, com uma
+// parcela na mesma data de compra e um nome compatível (nome-base). O texto da
+// descrição muda quando o Itaú muda o formato da fatura; a data da compra não.
+// Entre várias candidatas, a mais antiga (menor id).
+async function acharCompraPelaData(
+  executor: Executor,
+  input: IdentificarCompraParceladaInput
+): Promise<number | null> {
+  const candidatas = await executor
+    .select({
+      id: compraParcelada.id,
+      nomeCompra: compraParcelada.estabelecimentoNormalizado,
+      nomeParcela: lancamento.estabelecimento,
+    })
+    .from(compraParcelada)
+    .innerJoin(lancamento, eq(lancamento.compraParceladaId, compraParcelada.id))
+    .where(
+      and(
+        eq(compraParcelada.cartaoId, input.cartaoId),
+        eq(compraParcelada.valorParcelaCentavos, input.valorParcelaCentavos),
+        eq(compraParcelada.totalParcelas, input.totalParcelas),
+        eq(lancamento.data, input.data)
+      )
+    )
+    .orderBy(asc(compraParcelada.id));
+
+  const compativel = candidatas.find(
+    (c) => nomesCompativeis(c.nomeCompra, input.estabelecimento) || nomesCompativeis(c.nomeParcela, input.estabelecimento)
+  );
+  return compativel ? compativel.id : null;
+}
 
 // Único ponto de escrita em `compra_parcelada` (AD-7) -- `server/ingestao`
 // nunca insere/seleciona nesta tabela diretamente, sempre chama esta função.
@@ -37,6 +74,11 @@ export async function identificarOuCriarCompraParcelada(
   executor: Executor,
   input: IdentificarCompraParceladaInput
 ): Promise<number> {
+  const pelaData = await acharCompraPelaData(executor, input);
+  if (pelaData !== null) {
+    return pelaData;
+  }
+
   const estabelecimentoNormalizado = normalizarEstabelecimento(input.estabelecimento);
 
   const [inserida] = await executor
