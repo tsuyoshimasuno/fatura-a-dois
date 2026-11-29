@@ -1,14 +1,14 @@
 # meio-a-meio proofs
 
-**HEAD**: 1b4bc7c
+**HEAD**: ee127af
 **Tree**: dirty - .design-sync/config.json, .design-sync/previews/Sidebar.tsx, .design-sync/previews/SidebarContent.tsx, .design-sync/previews/SidebarFooter.tsx, .design-sync/previews/SidebarGroup.tsx
 **Shell**: C:/Program Files/Git\bin\bash.exe
-**Result**: 72 pass, 16 fail
+**Result**: 80 pass, 9 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
-| C1 | `browser captures/pecas-claro.running.png` | **not judged** (screens.md) |
-| C2 | `browser captures/pecas-escuro.running.png` | **not judged** (screens.md) |
+| C1 | `browser captures/pecas-claro.running.png` | **diverges** (screens.md) |
+| C2 | `browser captures/pecas-escuro.running.png` | **diverges** (screens.md) |
 | C3 | `run e2e / ✓ TEMA-02` | pass |
 | C4 | `run e2e / ✓ TEMA-03` | pass |
 | C5 | `run e2e / ✓ TEMA-04` | pass |
@@ -19,19 +19,19 @@
 | C10 | `run e2e / ✓ PES-02` | pass |
 | C11 | `run e2e / ✓ PES-03` | pass |
 | C12 | `run e2e / ✓ PES-04` | pass |
-| C13 | `browser captures/pecas-claro.running.png` | **not judged** (screens.md) |
+| C13 | `browser captures/pecas-claro.running.png` | **diverges** (screens.md) |
 | C14 | `run e2e / ✓ PES-06` | pass |
 | C15 | `run unit / ✓ PES-07` | pass |
-| C16 | `browser captures/inicio-claro.running.png` | **not judged** (screens.md) |
-| C17 | `browser captures/inicio-escuro.running.png` | **not judged** (screens.md) |
+| C16 | `browser captures/inicio-claro.running.png` | pass |
+| C17 | `browser captures/inicio-escuro.running.png` | pass |
 | C18 | `run unit / ✓ INI-02` | pass |
 | C19 | `run e2e / ✓ INI-03` | pass |
 | C20 | `run unit / ✓ INI-04` | pass |
 | C21 | `run unit / ✓ INI-05` | pass |
-| C22 | `browser captures/inicio-celular.running.png` | **not judged** (screens.md) |
-| C23 | `walk - make the test project's database unreachable, open Início and read the message` | pass (Walked) |
-| C24 | `browser captures/lancamentos-claro.running.png` | **not judged** (screens.md) |
-| C25 | `browser captures/lancamentos-escuro.running.png` | **not judged** (screens.md) |
+| C22 | `browser captures/inicio-celular.running.png` | pass |
+| C23 | `run e2e / ✓ INI-07` | pass |
+| C24 | `browser captures/lancamentos-claro.running.png` | pass |
+| C25 | `browser captures/lancamentos-escuro.running.png` | pass |
 | C26 | `run unit / ✓ LAN-02` | pass |
 | C27 | `run unit / ✓ LAN-03` | pass |
 | C28 | `run unit / ✓ LAN-04` | pass |
@@ -42,8 +42,8 @@
 | C33 | `run e2e / ✓ LAN-09` | pass |
 | C34 | `run e2e / ✓ LAN-10` | pass |
 | C35 | `run e2e / ✓ LAN-11` | pass |
-| C36 | `browser captures/cartoes-claro.running.png` | **not judged** (screens.md) |
-| C37 | `browser captures/cartoes-escuro.running.png` | **not judged** (screens.md) |
+| C36 | `browser captures/cartoes-claro.running.png` | pass |
+| C37 | `browser captures/cartoes-escuro.running.png` | pass |
 | C38 | `run integ / ✓ CAR-02` | pass |
 | C39 | `run e2e / ✓ CAR-03` | pass |
 | C40 | `run e2e / ✓ CAR-04` | pass |
@@ -52,8 +52,8 @@
 | C43 | `run integ / ✓ CAR-07` | pass |
 | C44 | `run e2e / ✓ CAR-08` | pass |
 | C45 | `run integ / ✓ CAR-09` | pass |
-| C46 | `browser captures/categorias-claro.running.png` | **not judged** (screens.md) |
-| C47 | `browser captures/categorias-escuro.running.png` | **not judged** (screens.md) |
+| C46 | `browser captures/categorias-claro.running.png` | **diverges** (screens.md) |
+| C47 | `browser captures/categorias-escuro.running.png` | **diverges** (screens.md) |
 | C48 | `run unit / ✓ CAT-02` | pass |
 | C49 | `run unit / ✓ CAT-03` | pass |
 | C50 | `run unit / ✓ CAT-04` | pass |
@@ -72,26 +72,27 @@
 | C63 | `run e2e / ✓ CAT-17` | pass |
 | C64 | `run unit / ✓ CAT-18` | pass |
 | C65 | `run e2e / ✓ ENV-01` | pass |
-| C66 | `browser captures/enviar-fatura-claro.running.png` | **not judged** (screens.md) |
-| C67 | `browser captures/enviar-fatura-escuro.running.png` | **not judged** (screens.md) |
+| C66 | `browser captures/enviar-fatura-claro.running.png` | **diverges** (screens.md) |
+| C67 | `browser captures/enviar-fatura-escuro.running.png` | **diverges** (screens.md) |
 | C68 | `run e2e / ✓ ENV-03` | pass |
 | C69 | `run e2e / ✓ ENV-04` | pass |
-| C70 | `walk - upload an Itaú .xlsx on the test project and read the result message and the new lançamentos` | pass (Walked) |
+| C70 | `run e2e / ✓ ENV-05` | pass |
 | C71 | `run e2e / ✓ ENV-06` | pass |
-| C72 | `browser captures/parcelas-claro.running.png` | **not judged** (screens.md) |
-| C73 | `browser captures/parcelas-escuro.running.png` | **not judged** (screens.md) |
+| C72 | `browser captures/parcelas-claro.running.png` | **diverges** (screens.md) |
+| C73 | `browser captures/parcelas-escuro.running.png` | **diverges** (screens.md) |
 | C74 | `run unit / ✓ PAR-02` | pass |
 | C75 | `run unit / ✓ PAR-03` | pass |
 | C76 | `run e2e / ✓ PAR-04` | pass |
 | C77 | `run integ / ✓ PAR-05` | pass |
 | C78 | `run integ / ✓ PAR-06` | pass |
 | C79 | `run integ / ✓ PAR-07` | pass |
-| C80 | `walk - on the test project with no installment purchase, open Parcelas and read the message` | pass (Walked) |
+| C80 | `run e2e / ✓ PAR-08` | pass |
 | C81 | `run unit / ✓ PAR-09` | pass |
 | C82 | `run unit / ✓ EDGE-01` | pass |
 | C83 | `run integ / ✓ EDGE-02` | pass |
 | C84 | `run integ / ✓ EDGE-03` | pass |
 | C85 | `run e2e / ✓ EDGE-04` | pass |
+| C86 | `run e2e / ✓ LAN-12` | pass |
 | Build | `npm run build` | pass |
 | Build | `npx tsc --noEmit` | pass |
 | Build | `npx eslint app components lib server db scripts e2e` | pass |
@@ -101,36 +102,36 @@
 `Run e2e` - exit 0
 
 ```
-  62 passed (6.7m)
-[WebServer] (node:12684) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/tsuja/OneDrive/Desenvolvimento/bmad-project/e2e/seed/ambiente-teste.ts is not specified and it doesn't parse as CommonJS.
-[WebServer] Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
-[WebServer] To eliminate this warning, add "type": "module" to \\?\C:\Users\tsuja\OneDrive\Desenvolvimento\bmad-project\package.json.
-[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-[WebServer] (node:21420) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-[WebServer] (node:12012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-[WebServer] (node:15356) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-[WebServer] (node:17652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-(node:20048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]   63 |       compraParceladaId: lancamento.compraParceladaId,
+[WebServer]   64 |       cartaoId: lancamento.cartaoId, {
+[WebServer]   query: 'select "lancamento"."compra_parcelada_id", "lancamento"."cartao_id", "lancamento"."parcela_numero", "lancamento"."estabelecimento", "lancamento"."competencia_ano", "lancamento"."competencia_mes", "compra_parcelada"."total_parcelas", "compra_parcelada"."valor_parcela_centavos", "cartao"."terceiro", "lancamento"."divisao_para_id", "lancamento"."divisao_valor_centavos" from "lancamento" inner join "compra_parcelada" on "lancamento"."compra_parcelada_id" = "compra_parcelada"."id" inner join "cartao" on "lancamento"."cartao_id" = "cartao"."id" order by "lancamento"."id"',
+[WebServer]   params: [],
+[WebServer]   [cause]: Error [PostgresError]: relation "compra_parcelada" does not exist
+[WebServer]       at ignore-listed frames {
+[WebServer]     severity_local: 'ERROR',
+[WebServer]     severity: 'ERROR',
+[WebServer]     code: '42P01',
+[WebServer]     position: '399',
+[WebServer]     file: 'parse_relation.c',
+[WebServer]     line: '1449',
+[WebServer]     routine: 'parserOpenTable'
+[WebServer]   }
+[WebServer] }
 ```
 
 `Run unit` - exit 0
 
 ```
- ✓ lib/meio-a-meio/tema.test.ts > resolverTema > TEMA-04: o cookie vence o tema salvo na conta 6ms
- ✓ lib/meio-a-meio/tema.test.ts > resolverTema > TEMA-04: sem cookie, vale o tema salvo na conta 1ms
- ✓ lib/meio-a-meio/tema.test.ts > resolverTema > TEMA-04: sem cookie e sem tema salvo, o resultado é null (seguir o aparelho) 1ms
- ✓ lib/meio-a-meio/tema.test.ts > resolverTema > TEMA-04: valores desconhecidos são ignorados 1ms
- ✓ lib/meio-a-meio/sanity.test.ts > harness > harness resolve o alias @/ e roda uma asserção 2ms
+ ✓ lib/meio-a-meio/pessoas.test.ts > artigo > PES-06: "o" para a conta azul (Tsuyoshi) e "a" para a rosa (Milena) 3ms
+ ✓ lib/meio-a-meio/pessoas.test.ts > nomeExibicao > PES-07: o nome salvo no perfil vence o derivado do e-mail 0ms
+ ✓ lib/meio-a-meio/pessoas.test.ts > nomeExibicao > PES-07: sem nome salvo, mostra o nome derivado do e-mail por primeiroNome 0ms
+ ✓ lib/meio-a-meio/pessoas.test.ts > nomeExibicao > PES-07: um nome salvo vazio ou só com espaços conta como sem nome 0ms
+ ✓ lib/meio-a-meio/pessoas.test.ts > inicial > PES-02: a inicial é a primeira letra do nome, maiúscula 1ms
 
- Test Files  8 passed (8)
-      Tests  58 passed (58)
-   Start at  21:53:21
-   Duration  1.44s (transform 547ms, setup 0ms, import 1.51s, tests 166ms, environment 3ms)
+ Test Files  9 passed (9)
+      Tests  68 passed (68)
+   Start at  11:05:27
+   Duration  1.53s (transform 764ms, setup 0ms, import 1.82s, tests 168ms, environment 3ms)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
