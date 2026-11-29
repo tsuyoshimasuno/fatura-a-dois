@@ -115,4 +115,25 @@ test.describe('Cartões', () => {
     await expect(page.getByRole('region', { name: 'Cartão final 4821' })).toBeVisible();
     await expect(grupo(page, 'Cartões da Milena').locator('[data-cartao="4821"]')).toHaveCount(0);
   });
+
+  test('CAR-09: se "Não é do casal" falhar, o cartão fica pendente e aparece "Falha ao rejeitar cartão."', async ({ page }) => {
+    await abrir(page);
+    await page.route('**/*', (route) => (ehServerAction(route.request()) ? route.abort() : route.continue()));
+    await page.getByRole('region', { name: 'Cartão final 4821' }).getByRole('button', { name: 'Não é do casal' }).click();
+
+    await expect(page.getByRole('status')).toHaveText('Falha ao rejeitar cartão.');
+    await expect(page.getByRole('region', { name: 'Cartão final 4821' })).toBeVisible();
+    await expect(page.locator('.mm-rej[data-cartao="4821"]')).toHaveCount(0);
+  });
+
+  test('CAR-09: se "Trocar dono" falhar, o cartão fica com o mesmo dono e aparece "Falha ao trocar o dono do cartão."', async ({ page }) => {
+    await abrir(page);
+    await page.route('**/*', (route) => (ehServerAction(route.request()) ? route.abort() : route.continue()));
+    await grupo(page, 'Cartões do Tsuyoshi').getByRole('button', { name: 'Trocar dono do cartão final 1111' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Trocar dono' }).click();
+
+    await expect(page.getByRole('status')).toHaveText('Falha ao trocar o dono do cartão.');
+    await expect(grupo(page, 'Cartões do Tsuyoshi').locator('[data-cartao="1111"]')).toBeVisible();
+    await expect(grupo(page, 'Cartões da Milena').locator('[data-cartao="1111"]')).toHaveCount(0);
+  });
 });

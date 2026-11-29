@@ -39,6 +39,8 @@ const TELAS: Caso[] = [
   { nome: '/upload', path: '/upload' },
 ];
 const TEMAS = ['claro', 'escuro'] as const;
+const CARD_CLARO = 'rgb(255, 255, 255)';
+const HACHURA_CLARO = 'rgb(236, 238, 241)'; // --hatch #eceef1
 
 type Par = { onde: string; texto: string; fg: string; bg: string; minimo: number };
 
@@ -59,20 +61,7 @@ async function coletarPares(page: Page): Promise<Par[]> {
       return [r, g, b, a / 255];
     }
 
-    // Fundo efetivo: camadas de fundo de `el` para cima até a primeira opaca,
-    // pintadas de baixo para cima.
-    function fundo(el: Element): string {
-      const camadas: string[] = [];
-      for (let no: Element | null = el; no; no = no.parentElement) {
-        const cor = getComputedStyle(no).backgroundColor;
-        const [, , , a] = rgba(cor);
-        if (a > 0) {
-          camadas.push(cor);
-          if (a >= 1) break;
-        }
-      }
-      camadas.push(getComputedStyle(document.body).backgroundColor);
-      camadas.reverse();
+    function compor(camadas: string[]): string {
       ctx.clearRect(0, 0, 1, 1);
       for (const c of camadas) {
         ctx.fillStyle = c;
@@ -80,6 +69,38 @@ async function coletarPares(page: Page): Promise<Par[]> {
       }
       const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
       return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    // Fundos efetivos: camadas de fundo de `el` para cima até a primeira
+    // opaca, pintadas de baixo para cima. Um fundo em gradiente (a hachura das
+    // linhas sem dono) pinta por cima da cor do próprio elemento: cada cor do
+    // gradiente vira um fundo possível, e o texto precisa passar sobre todos.
+    function fundos(el: Element): string[] {
+      const acima: string[] = [];
+      const abaixo: string[] = [];
+      let listras: string[] = [];
+      for (let no: Element | null = el; no; no = no.parentElement) {
+        const estilo = getComputedStyle(no);
+        const destino = listras.length ? abaixo : acima;
+        if (!listras.length && estilo.backgroundImage.includes('gradient')) {
+          listras = estilo.backgroundImage.match(/rgba?\([^)]*\)/g) ?? [];
+          if (listras.length && listras.every((c) => rgba(c)[3] >= 1)) break;
+        }
+        const cor = estilo.backgroundColor;
+        const [, , , a] = rgba(cor);
+        if (a > 0) {
+          (listras.length ? abaixo : destino).push(cor);
+          if (a >= 1) break;
+        }
+      }
+      const base = [getComputedStyle(document.body).backgroundColor, ...abaixo.reverse()];
+      const topo = acima.reverse();
+      if (!listras.length) return [compor([...base, ...topo])];
+      return [...new Set(listras.map((l) => compor([...base, l, ...topo])))];
+    }
+
+    function fundo(el: Element): string {
+      return fundos(el)[0];
     }
 
     // Cor do texto composta sobre o fundo (texto translúcido).
@@ -114,15 +135,15 @@ async function coletarPares(page: Page): Promise<Par[]> {
       const peso = Number(estilo.fontWeight) || 400;
       const grande = tamanho >= 24 || (tamanho >= 18.66 && peso >= 700);
       const ehSvg = el instanceof SVGElement;
-      const bg = ehSvg ? fundo(el.closest('svg')!.parentElement!) : fundo(el);
-      const fg = frente(ehSvg ? estilo.fill : estilo.color, bg);
-      pares.push({
-        onde: descrever(el),
-        texto: (el.textContent ?? '').trim().slice(0, 40),
-        fg,
-        bg,
-        minimo: grande ? 3 : 4.5,
-      });
+      for (const bg of ehSvg ? fundos(el.closest('svg')!.parentElement!) : fundos(el)) {
+        pares.push({
+          onde: descrever(el),
+          texto: (el.textContent ?? '').trim().slice(0, 40),
+          fg: frente(ehSvg ? estilo.fill : estilo.color, bg),
+          bg,
+          minimo: grande ? 3 : 4.5,
+        });
+      }
     }
 
     // Marcas de pessoa: a cor da pessoa contra o fundo em volta (3:1).
@@ -131,8 +152,9 @@ async function coletarPares(page: Page): Promise<Par[]> {
       if (!el.checkVisibility() || el.clientWidth === 0) continue;
       const cor = getComputedStyle(el).backgroundColor;
       if (rgba(cor)[3] === 0) continue;
-      const bg = fundo(el.parentElement!.closest('.mm-card, .mm-row, .mm-body, header, nav, main') ?? document.body);
-      pares.push({ onde: descrever(el), texto: '(marca)', fg: frente(cor, bg), bg, minimo: 3 });
+      for (const bg of fundos(el.parentElement!.closest('.mm-card, .mm-row, .mm-body, header, nav, main') ?? document.body)) {
+        pares.push({ onde: descrever(el), texto: '(marca)', fg: frente(cor, bg), bg, minimo: 3 });
+      }
     }
     for (const el of Array.from(document.querySelectorAll('.mm-chart__a, .mm-chart__b'))) {
       const bg = fundo(el.closest('.mm-card')!);
@@ -150,6 +172,18 @@ test.describe('TEMA-06: contraste das telas nos dois temas', () => {
   test.afterAll(async () => {
     await definirTemaSalvo(CONTA_TSUYOSHI, null);
     await semear({ realinharSenha: false });
+  });
+
+  test('TEMA-06: o texto da linha hachurada (sem dono) é medido contra cada cor da hachura', async ({ page, context }) => {
+    await definirTemaSalvo(CONTA_TSUYOSHI, 'claro');
+    await context.clearCookies({ name: 'tema' });
+    await page.setViewportSize({ width: 1180, height: 900 });
+    await page.goto('/lancamentos');
+    await expect(page.locator('li.mm-hatch[data-lancamento="Posto Shell"]')).toBeVisible();
+    const pares = await coletarPares(page);
+    const fundosDoPosto = new Set(pares.filter((p) => p.texto === 'Posto Shell').map((p) => p.bg));
+    // --card e --hatch do tema claro.
+    expect(fundosDoPosto).toEqual(new Set([CARD_CLARO, HACHURA_CLARO]));
   });
 
   for (const tema of TEMAS) {

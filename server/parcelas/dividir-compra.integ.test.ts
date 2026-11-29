@@ -1,12 +1,15 @@
 import postgres from 'postgres';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db';
+import { planilhaItau } from '@/e2e/seed/planilha-itau';
 import { semear } from '@/e2e/seed/seed';
+import { processarUpload } from '@/server/ingestao/upload';
 import { obterDivisaoHerdadaDaCompra } from './identificar-compra-parcelada';
 import { dividirCompraParcelada, removerDivisaoCompra } from './dividir-compra';
 
 const sql = postgres(process.env.DATABASE_URL!, { prepare: false, max: 1 });
 let compraId: number;
+let competencia: { ano: number; mes: number };
 let tsuyoshi: string;
 let milena: string;
 
@@ -25,6 +28,7 @@ async function parcelas() {
 // parcelas 1 e 2 nos meses anteriores; a 2 já dividida com o Tsuyoshi.
 beforeEach(async () => {
   const { ano, mes } = await semear();
+  competencia = { ano, mes };
   tsuyoshi = await idPorEmail('tsuyoshi.teste@fatura-a-dois.test');
   milena = await idPorEmail('milena.teste@fatura-a-dois.test');
   const [compra] = await sql`select id, cartao_id from compra_parcelada`;
@@ -38,6 +42,28 @@ beforeEach(async () => {
         ${compraId}, ${n}, 10, ${divisao.para}, ${divisao.valor})`;
   }
 });
+
+// Importa, pela mesma ação da tela Enviar fatura, a parcela 4 de 10 da
+// compra (R$ 150,00, cartão final 2222 da Milena) na competência seguinte.
+async function importarParcela4(): Promise<{ ok: boolean; message: string }> {
+  const proximo = competencia.mes === 12 ? { ano: competencia.ano + 1, mes: 1 } : { ano: competencia.ano, mes: competencia.mes + 1 };
+  const arquivo = planilhaItau([
+    {
+      data: `09/${String(proximo.mes).padStart(2, '0')}/${proximo.ano}`,
+      estabelecimento: 'Magazine Luiza',
+      parcelamento: 'Parcela 4 de 10',
+      valorCentavos: 15000,
+      nomeTitular: 'MILENA TESTE',
+      tipoCartao: 'Mastercard Black',
+      numeroMascarado: 'XXXX.XXXX.XXXX.2222',
+    },
+  ]);
+  const dados = new FormData();
+  dados.set('competencia_mes', String(proximo.mes));
+  dados.set('competencia_ano', String(proximo.ano));
+  dados.set('arquivo', new File([new Uint8Array(arquivo)], 'fatura-itau.xlsx'));
+  return processarUpload(dados);
+}
 
 afterAll(async () => {
   await sql.end();
@@ -77,6 +103,24 @@ describe('dividirCompraParcelada / removerDivisaoCompra', () => {
     expect(await obterDivisaoHerdadaDaCompra(db, compraId)).toBeNull();
     await dividirCompraParcelada(compraId, tsuyoshi, 7500);
     expect(await obterDivisaoHerdadaDaCompra(db, compraId)).toEqual({ divisaoParaId: tsuyoshi, divisaoValorCentavos: 7500 });
+  });
+
+  it('PAR-06 a parcela 4 importada pela fatura seguinte chega dividida com o mesmo destinatário e o mesmo valor', async () => {
+    await dividirCompraParcelada(compraId, tsuyoshi, 7500);
+    const resultado = await importarParcela4();
+    expect(resultado.ok).toBe(true);
+    expect(resultado.message).toMatch(/^1 novos, 0 atualizados, 0 removidos/);
+
+    expect((await parcelas())[3]).toEqual({ parcela_numero: 4, divisao_para_id: tsuyoshi, divisao_valor_centavos: 7500 });
+  });
+
+  it('PAR-06 a divisão herdada maior que a parcela importada fica no valor da parcela', async () => {
+    // A parcela 3 ficou maior (R$ 200,00) e dividida em R$ 180,00; a 4 vem com R$ 150,00.
+    await sql`update lancamento set valor_centavos = 20000, divisao_para_id = ${tsuyoshi}, divisao_valor_centavos = 18000
+      where compra_parcelada_id = ${compraId} and parcela_numero = 3`;
+    expect((await importarParcela4()).ok).toBe(true);
+
+    expect((await parcelas())[3]).toEqual({ parcela_numero: 4, divisao_para_id: tsuyoshi, divisao_valor_centavos: 15000 });
   });
 
   it('PAR-07 remover a divisão da compra limpa a última parcela, e as próximas chegam sem divisão', async () => {

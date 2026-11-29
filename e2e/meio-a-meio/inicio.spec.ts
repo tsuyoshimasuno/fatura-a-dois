@@ -1,3 +1,4 @@
+import { NOME_MES } from '@/lib/competencia';
 import { expect, test } from '../fixtures/auth';
 import { CONTA_MILENA, CONTA_TSUYOSHI } from '../seed/contas-teste';
 import { semear } from '../seed/seed';
@@ -9,6 +10,8 @@ import { definirTemaSalvo } from '../seed/tema-teste';
 // Netflix R$ 55,90.
 const AZUL_CLARO = 'rgb(36, 67, 214)'; // #2443d6
 const ROSA_CLARO = 'rgb(212, 42, 107)'; // #d42a6b
+const AZUL_ESCURO = 'rgb(74, 102, 247)'; // #4a66f7
+const ROSA_ESCURO = 'rgb(255, 111, 165)'; // #ff6fa5
 
 test.describe('Início', () => {
   test.describe.configure({ mode: 'serial' });
@@ -94,5 +97,66 @@ test.describe('Início', () => {
     await expect(rosa).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(azul).toHaveCSS('background-color', AZUL_CLARO);
     await expect(page.locator('[data-aviso="sem-dono"]')).toHaveCount(0);
+  });
+
+  test('PES-01: no tema escuro, o Tsuyoshi aparece em #4a66f7 e a Milena em #ff6fa5', async ({ page }) => {
+    await semear({ realinharSenha: false });
+    await definirTemaSalvo(CONTA_TSUYOSHI, 'escuro');
+    try {
+      await page.setViewportSize({ width: 1080, height: 800 });
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+
+      const doTsuyoshi = page.getByRole('region', { name: 'Onde o Tsuyoshi gastou' });
+      const daMilena = page.getByRole('region', { name: 'Onde a Milena gastou' });
+      await expect(doTsuyoshi.locator('.mm-dot')).toHaveCSS('background-color', AZUL_ESCURO);
+      await expect(daMilena.locator('.mm-dot')).toHaveCSS('background-color', ROSA_ESCURO);
+      await expect(doTsuyoshi.locator('.mm-crow2__bar span').first()).toHaveCSS('background-color', AZUL_ESCURO);
+      await expect(daMilena.locator('.mm-crow2__bar span').first()).toHaveCSS('background-color', ROSA_ESCURO);
+    } finally {
+      await definirTemaSalvo(CONTA_TSUYOSHI, 'claro');
+    }
+  });
+
+  test('INI-05: com cartão pendente, aparece "1 cartão(ões) pendente(s) de mapeamento" com o link para Cartões', async ({ page }) => {
+    await semear({ realinharSenha: false });
+    await page.setViewportSize({ width: 1080, height: 800 });
+    await page.goto('/');
+    await expect(page.getByText('1 cartão(ões) pendente(s) de mapeamento', { exact: true })).toBeVisible();
+    const link = page.getByRole('link', { name: 'Mapear cartões →' });
+    await expect(link).toHaveAttribute('href', '/cartoes');
+    await link.click();
+    await expect(page).toHaveURL(/\/cartoes$/);
+  });
+
+  test('INI-04: sem lançamento na competência, aparece "Fatura de [mês] ainda não enviada" com o link para Enviar fatura', async ({ page }) => {
+    const { ano, mes } = await semear({ realinharSenha: false });
+    await comBancoTeste(async (sql) => {
+      await sql`delete from lancamento where competencia_ano = ${ano} and competencia_mes = ${mes}`;
+    });
+    await page.setViewportSize({ width: 1080, height: 800 });
+    await page.goto('/');
+    await expect(page.getByText(`Fatura de ${NOME_MES[mes]} ainda não enviada`, { exact: true })).toBeVisible();
+    const link = page.getByRole('main').getByRole('link', { name: 'Enviar fatura →' });
+    await expect(link).toHaveAttribute('href', '/upload');
+    await link.click();
+    await expect(page).toHaveURL(/\/upload$/);
+  });
+
+  test('INI-07: se o Início não conseguir carregar, aparece "Não foi possível carregar o resumo agora. Tente novamente em instantes."', async ({ page }) => {
+    await semear({ realinharSenha: false });
+    // Uma das leituras do Início (parcelas futuras) falha: a tabela some por um instante.
+    await comBancoTeste((sql) => sql`alter table compra_parcelada rename to compra_parcelada_ini07`);
+    try {
+      await page.setViewportSize({ width: 1080, height: 800 });
+      await page.goto('/');
+      await expect(page.getByRole('main').getByRole('alert')).toHaveText(
+        'Não foi possível carregar o resumo agora. Tente novamente em instantes.',
+      );
+    } finally {
+      await comBancoTeste((sql) => sql`alter table compra_parcelada_ini07 rename to compra_parcelada`);
+    }
+    await page.reload();
+    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
   });
 });
