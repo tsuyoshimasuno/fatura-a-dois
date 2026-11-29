@@ -46,10 +46,16 @@ export async function listarComprasEmAndamento(): Promise<CompraEmAndamento[]> {
     .orderBy(asc(lancamento.id));
 
   const ultima = new Map<number, (typeof linhas)[number]>();
+  // Nome mostrado (PARC-06): a descrição da primeira parcela importada (menor
+  // número, desempate pelo menor id). Desde out/2026 o Itaú cola a cidade nas
+  // descrições novas; a primeira parcela costuma ter o nome sem ela.
+  const primeira = new Map<number, (typeof linhas)[number]>();
   for (const linha of linhas) {
     if (linha.compraId === null || linha.parcelaNumero === null || linha.terceiro) continue;
     const atual = ultima.get(linha.compraId);
     if (!atual || linha.parcelaNumero >= (atual.parcelaNumero as number)) ultima.set(linha.compraId, linha);
+    const inicio = primeira.get(linha.compraId);
+    if (!inicio || linha.parcelaNumero < (inicio.parcelaNumero as number)) primeira.set(linha.compraId, linha);
   }
 
   return Array.from(ultima.values())
@@ -58,7 +64,7 @@ export async function listarComprasEmAndamento(): Promise<CompraEmAndamento[]> {
       const removida = l.categoriaRemovidoEm !== null;
       return {
         compraId: l.compraId as number,
-        estabelecimento: l.estabelecimento,
+        estabelecimento: primeira.get(l.compraId as number)!.estabelecimento,
         donoId: l.donoId,
         categoriaNome: removida ? null : l.categoriaNome,
         categoriaIcone: removida ? null : l.categoriaIcone,

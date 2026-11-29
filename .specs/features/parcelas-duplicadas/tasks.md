@@ -94,7 +94,7 @@ T4 → T5
 
 ---
 
-### T3: Parcelas shows the first installment's name
+### T3: Parcelas shows the first installment's name ✅
 
 **What**: `listarComprasEmAndamento` returns the description of the purchase's first imported installment (lowest installment number, then lowest id).
 **Where**: `server/parcelas/compras-em-andamento.ts` (modify)
