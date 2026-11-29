@@ -114,7 +114,7 @@ T4 → T5
 
 ---
 
-### T4: Repair script for duplicated purchases
+### T4: Repair script for duplicated purchases ✅
 
 **What**: `scripts/reparar-compras-parceladas.ts --env <file>` merges compatible duplicate groups into the oldest purchase in one transaction, prints each group, and is idempotent.
 **Where**: `scripts/reparar-compras-parceladas.ts` (new)
