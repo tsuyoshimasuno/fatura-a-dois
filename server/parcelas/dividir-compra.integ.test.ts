@@ -12,6 +12,10 @@ let compraId: number;
 let competencia: { ano: number; mes: number };
 let tsuyoshi: string;
 let milena: string;
+// Data da compra: o Itaú repete a data original da compra em todas as
+// parcelas (34 de 34 compras na produção, nov/2026). A identificação da
+// compra (spec parcelas-duplicadas) depende disso.
+let dataCompra: string;
 
 async function idPorEmail(email: string): Promise<string> {
   const [linha] = await sql`select id from auth.users where email = ${email}`;
@@ -33,12 +37,14 @@ beforeEach(async () => {
   milena = await idPorEmail('milena.teste@fatura-a-dois.test');
   const [compra] = await sql`select id, cartao_id from compra_parcelada`;
   compraId = compra.id;
+  const [parcela3] = await sql`select data::text d from lancamento where compra_parcelada_id = ${compraId}`;
+  dataCompra = parcela3.d;
   for (const n of [1, 2]) {
     const d = new Date(ano, mes - 1 - (3 - n), 9);
     const divisao = n === 2 ? { para: tsuyoshi, valor: 5000 } : { para: null, valor: null };
     await sql`insert into lancamento (competencia_ano, competencia_mes, data, estabelecimento, valor_centavos, cartao_id,
       compra_parcelada_id, parcela_numero, parcela_total, divisao_para_id, divisao_valor_centavos)
-      values (${d.getFullYear()}, ${d.getMonth() + 1}, ${`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-09`}, 'Magazine Luiza', 15000, ${compra.cartao_id},
+      values (${d.getFullYear()}, ${d.getMonth() + 1}, ${dataCompra}, 'Magazine Luiza', 15000, ${compra.cartao_id},
         ${compraId}, ${n}, 10, ${divisao.para}, ${divisao.valor})`;
   }
 });
@@ -49,7 +55,7 @@ async function importarParcela4(): Promise<{ ok: boolean; message: string }> {
   const proximo = competencia.mes === 12 ? { ano: competencia.ano + 1, mes: 1 } : { ano: competencia.ano, mes: competencia.mes + 1 };
   const arquivo = planilhaItau([
     {
-      data: `09/${String(proximo.mes).padStart(2, '0')}/${proximo.ano}`,
+      data: dataCompra.split('-').reverse().join('/'),
       estabelecimento: 'Magazine Luiza',
       parcelamento: 'Parcela 4 de 10',
       valorCentavos: 15000,
