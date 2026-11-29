@@ -67,7 +67,7 @@ beforeEach(async () => {
     { n: 3, meses: -1, data: '2026-08-08', descricao: 'Hotel Monreale Respocos De Cald Bra' },
   ]);
   // Mesma loja, cartão e valor, outra data de compra: não junta.
-  outraData = await compra(cartaoId, 'hotel monreale resor pocos de cald bra 2', 52218, 10, [
+  outraData = await compra(cartaoId, 'hotel monreale resor pocos de cald bra', 52218, 10, [
     { n: 1, meses: 0, data: '2026-10-20', descricao: 'Hotel Monreale Resor   Pocos De Cald Bra' },
   ]);
 });
@@ -102,6 +102,21 @@ describe('repararComprasParceladas', () => {
     const ids = await idsDasCompras();
     for (const apagada of [hotel[1], hotel[2], shopee[1]]) expect(ids).not.toContain(apagada);
     for (const mantida of [hotel[0], shopee[0], pier, outroCartao, outraData]) expect(ids).toContain(mantida);
+  });
+
+  it('BORDA-04 o reparo junta loja de nome curto com a cidade colada (out) e separada (nov)', async () => {
+    const outubro = await compra(outroCartaoId, 'tera treinamentossao paulobra', 11440, 6, [
+      { n: 1, meses: -1, data: '2025-11-27', descricao: 'Tera Treinamentossao Paulobra' },
+    ]);
+    const novembro = await compra(outroCartaoId, 'tera treinamentos sao paulo bra', 11440, 6, [
+      { n: 2, meses: 0, data: '2025-11-27', descricao: 'Tera Treinamentos      Sao Paulo     Bra' },
+    ]);
+
+    const grupos = await repararComprasParceladas(db);
+
+    expect(grupos).toContainEqual({ sobrevivente: outubro, mescladas: [novembro], parcelasMovidas: 1 });
+    expect(await compraDe('Tera Treinamentos      Sao Paulo     Bra', outroCartaoId)).toEqual([outubro]);
+    expect(await compraDe('Pier Seguradora   Sao Paulo     Bra')).toEqual([pier]);
   });
 
   it('REP-02 rodar de novo não muda nada', async () => {

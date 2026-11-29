@@ -59,17 +59,14 @@ async function acharCompraPelaData(
 // Único ponto de escrita em `compra_parcelada` (AD-7) -- `server/ingestao`
 // nunca insere/seleciona nesta tabela diretamente, sempre chama esta função.
 //
-// Chave de identidade da compra (AD-4): cartão + estabelecimento normalizado
-// (AD-9, via `normalizarEstabelecimento`) + valor de cada parcela + total de
-// parcelas -- nunca `data` nem `parcelaNumero`, que variam entre parcelas da
-// mesma compra.
-//
-// `insert ... onConflictDoNothing` na chave única, com `select` de fallback
-// se nenhuma linha for retornada (já existia uma compra com essa chave):
-// resolve a corrida entre duas linhas da mesma compra no mesmo upload (ou
-// uploads concorrentes) tentando criar a mesma `compra_parcelada` ao mesmo
-// tempo, sem deixar a constraint de unicidade estourar como erro 500 do
-// upload (Design Notes).
+// Identidade da compra (spec parcelas-duplicadas, substitui a chave do AD-4):
+// cartão + data da compra + valor da parcela + total de parcelas, com nome
+// compatível (`acharCompraPelaData`). Sem compra correspondente, cria uma nova
+// -- mesmo quando já existe outra compra com a mesma descrição, valor e total
+// mas outra data: é uma segunda compra real na mesma loja (PARC-02). Por isso
+// a antiga chave única (cartão + descrição + valor + total) saiu na migração
+// 0015. As linhas de uma fatura são gravadas em sequência na transação do
+// upload, e uma mesma compra não aparece duas vezes numa fatura.
 export async function identificarOuCriarCompraParcelada(
   executor: Executor,
   input: IdentificarCompraParceladaInput
@@ -79,53 +76,19 @@ export async function identificarOuCriarCompraParcelada(
     return pelaData;
   }
 
-  const estabelecimentoNormalizado = normalizarEstabelecimento(input.estabelecimento);
-
   const [inserida] = await executor
     .insert(compraParcelada)
     .values({
       cartaoId: input.cartaoId,
-      estabelecimentoNormalizado,
+      estabelecimentoNormalizado: normalizarEstabelecimento(input.estabelecimento),
       valorParcelaCentavos: input.valorParcelaCentavos,
       totalParcelas: input.totalParcelas,
       competenciaInicialAno: input.competenciaAno,
       competenciaInicialMes: input.competenciaMes,
     })
-    .onConflictDoNothing({
-      target: [
-        compraParcelada.cartaoId,
-        compraParcelada.estabelecimentoNormalizado,
-        compraParcelada.valorParcelaCentavos,
-        compraParcelada.totalParcelas,
-      ],
-    })
     .returning({ id: compraParcelada.id });
 
-  if (inserida) {
-    return inserida.id;
-  }
-
-  const [existente] = await executor
-    .select({ id: compraParcelada.id })
-    .from(compraParcelada)
-    .where(
-      and(
-        eq(compraParcelada.cartaoId, input.cartaoId),
-        eq(compraParcelada.estabelecimentoNormalizado, estabelecimentoNormalizado),
-        eq(compraParcelada.valorParcelaCentavos, input.valorParcelaCentavos),
-        eq(compraParcelada.totalParcelas, input.totalParcelas)
-      )
-    );
-
-  // Sob operação normal isso sempre acha uma linha: `onConflictDoNothing` só
-  // não retorna quando a constraint única já tinha essa chave. Guard
-  // explícito em vez de deixar `existente.id` estourar um TypeError cru caso
-  // essa garantia seja violada por algum caminho futuro não previsto.
-  if (!existente) {
-    throw new Error('Falha ao identificar compra parcelada: conflito sem linha correspondente.');
-  }
-
-  return existente.id;
+  return inserida.id;
 }
 
 export type DivisaoHerdada = {

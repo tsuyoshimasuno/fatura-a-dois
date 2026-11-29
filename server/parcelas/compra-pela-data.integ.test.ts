@@ -74,6 +74,29 @@ describe('compra parcelada pela data da compra', () => {
     expect(compras.map((c) => c.parcelas)).toEqual([1, 1]);
   });
 
+  it('PARC-02 a mesma descrição, valor e total com outra data de compra é uma segunda compra', async () => {
+    await importar(0, [hotel(1, 'Hotel Monreale Res')]);
+    await importar(1, [hotel(2, 'Hotel Monreale Res'), { ...hotel(1, 'Hotel Monreale Res'), data: '15/09/2026' }]);
+
+    const compras = await comprasDoCartao();
+    expect(compras).toHaveLength(2);
+    expect(compras.map((c) => c.parcelas)).toEqual([2, 1]);
+    const parcelas = await sql`select parcela_numero n, data, compra_parcelada_id c from lancamento
+      where estabelecimento = 'Hotel Monreale Res' order by data, parcela_numero`;
+    expect(parcelas.filter((p) => p.c === compras[0].id).map((p) => p.n)).toEqual([1, 2]);
+    expect(parcelas.filter((p) => p.c === compras[1].id).map((p) => p.n)).toEqual([1]);
+  });
+
+  it('BORDA-04 loja de nome curto: cidade colada (out) e separada (nov) ficam numa compra só', async () => {
+    const tera = (n: number, descricao: string) => ({ data: '27/11/2025', estabelecimento: descricao, parcelamento: `Parcela ${n} de 6`, valorCentavos: 11440 });
+    await importar(0, [tera(1, 'Tera Treinamentossao Paulobra')]);
+    await importar(1, [tera(2, 'Tera Treinamentos      Sao Paulo     Bra')]);
+
+    const compras = await comprasDoCartao();
+    expect(compras).toHaveLength(1);
+    expect(compras[0].parcelas).toBe(2);
+  });
+
   it('PARC-03 com duas compras correspondentes, a parcela entra na mais antiga', async () => {
     // Duplicata como a da produção: a compra do formato antigo e a de outubro.
     await importar(0, [hotel(1, 'Hotel Monreale Res')]);

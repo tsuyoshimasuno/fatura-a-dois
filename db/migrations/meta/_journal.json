@@ -106,6 +106,13 @@
       "when": 1795888858197,
       "tag": "0014_robust_george_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795979159187,
+      "tag": "0015_busca_compra_parcelada",
+      "breakpoints": true
     }
   ]
 }

@@ -114,12 +114,10 @@ export const compraParcelada = pgTable(
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex('compra_parcelada_chave_idx').on(
-      table.cartaoId,
-      table.estabelecimentoNormalizado,
-      table.valorParcelaCentavos,
-      table.totalParcelas
-    ),
+    // Busca da compra pela data (spec parcelas-duplicadas). Não é única: a
+    // mesma loja, valor e total podem ter duas compras reais em datas
+    // diferentes (PARC-02).
+    index('compra_parcelada_busca_idx').on(table.cartaoId, table.valorParcelaCentavos, table.totalParcelas),
   ],
 );
 
