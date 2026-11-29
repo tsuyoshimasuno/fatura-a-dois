@@ -128,6 +128,42 @@
 **Decision**: Text inputs, selects and textareas get a stronger outline: `#878b95` light, `#6b6f7a` dark, both 3:1 or more on card and paper. Card and divider lines keep the capture's light rule as decoration.
 **Rationale**: user chose "Escurecer só os campos (Recomendado)".
 
+### AD-015 (active): "Tudo [dono]" desfaz a divisão (meio-a-meio)
+
+**Status**: active
+**Date**: 2026-11-29
+**Context**: The Verifier found that saving the split editor with "Tudo [dono do cartão]" always fails with the LAN-08 zero-amount message.
+**Question asked**: "O atalho 'Tudo [dono do cartão]' hoje sempre dá erro ao salvar. O que ele deve fazer? Desfazer a divisão ou esconder o atalho?"
+**Decision**: Saving with "Tudo [dono]" removes the division; on an undivided lançamento nothing changes. New criterion LAN-12.
+**Rationale**: user chose "Desfazer a divisão (Recomendado)".
+
+### AD-016 (active): Dividir compra ao clicar na compra em Parcelas (meio-a-meio)
+
+**Status**: active
+**Date**: 2026-11-29
+**Context**: The screens judge found an extra "Dividir compra" link on every Parcelas row, which the capture does not draw and which pushes the list past the window. PAR-04 requires the action without placing it.
+**Question asked**: "Clicar na compra ou manter o link?"
+**Decision**: The purchase row is the control that opens "Dividir compra", as the lançamento name does in Lançamentos. No visible link per row.
+**Rationale**: user chose "Clicar na compra (Recomendado)".
+
+### AD-017 (active): Layout de celular nas capturas de 528px (meio-a-meio)
+
+**Status**: active
+**Date**: 2026-11-29
+**Context**: The Categorias and Enviar fatura captures are 528px wide, where INI-06/ENV-06 put the app in the phone layout. On Enviar fatura the submit button sits under the tab bar.
+**Question asked**: "Aceitar o celular e corrigir, ou layout de computador até 500px?"
+**Decision**: The phone header and tab bar at 528px are an approved difference (D9). Page content must clear the tab bar (the submit button visible), and the form label reads "Nova categoria · experimente digitar" as in the capture.
+**Rationale**: user chose "Aceitar o celular e corrigir (Recomendado)".
+
+### AD-018 (active): Página interna da folha de peças (meio-a-meio)
+
+**Status**: active
+**Date**: 2026-11-29
+**Context**: No product screen shows every piece of `captures/pecas-*.png` at once, so C1/C2 cannot be judged.
+**Question asked**: "Página interna só de teste ou conferir nas telas?"
+**Decision**: Add `/dev/pecas`, rendering the pieces sheet with the real components. It returns not-found in production (`NODE_ENV=production` and on Vercel).
+**Rationale**: user chose "Página interna só de teste (Recomendado)".
+
 ## Handoff
 
 Feature `meio-a-meio`, branch `tlc-spec-driven-test`, as of 2026-11-28:

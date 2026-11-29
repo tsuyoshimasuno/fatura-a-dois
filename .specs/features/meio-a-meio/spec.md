@@ -121,6 +121,7 @@ The couple finds the current interface lifeless ("zuada, feia, sem vida"). Earli
 9. WHERE a lançamento belongs to a card with no owner the system SHALL show "cartão final [últimos 4] ainda sem dono" and a "Mapear cartão" link to Cartões.  <!-- LAN-09 -->
 10. WHERE a lançamento is an installment the system SHALL show its "n/N" label.  <!-- LAN-10 -->
 11. The system SHALL show each lançamento's category as its icon in a neutral tile plus the category name, and "Sem categoria" with a dashed "?" tile when it has none.  <!-- LAN-11 -->
+12. WHEN the user saves the split editor with "Tudo [dono do cartão]" selected THEN the system SHALL remove the lançamento's division, so it counts 100% to the card owner; WHEN the lançamento was not divided THEN nothing changes and no error shows.  <!-- LAN-12 -->
 
 **Independent Test**: divide a lançamento with "60/40", check the split bar and the saved amount, then filter by "Divididos".
 
@@ -271,6 +272,7 @@ The couple finds the current interface lifeless ("zuada, feia, sem vida"). Earli
 | LAN-09 | P1: Lançamentos | Design | Pending |
 | LAN-10 | P1: Lançamentos | Design | Pending |
 | LAN-11 | P1: Lançamentos | Design | Pending |
+| LAN-12 | P1: Lançamentos | Verify fix | Pending |
 | CAR-01 | P1: Cartões | Design | Pending |
 | CAR-02 | P1: Cartões | Design | Pending |
 | CAR-03 | P1: Cartões | Design | Pending |
@@ -334,6 +336,7 @@ The couple finds the current interface lifeless ("zuada, feia, sem vida"). Earli
 | D6: Split-bar percentage pill as a white 20% tint under white text | Pill as a black 18% tint | y - AD-012 |
 | D7: Início with split bar, ownerless notice and a pending-card badge together | With a pending card, the pending-card notice replaces the split bar (INI-05) and the ownerless notice stays (INI-03) | y - AD-013 |
 | D8: Form input outlines in the light rule (`#cfd1d8` / `#3a3d46`, 1.5:1) | Input outlines `#878b95` light / `#6b6f7a` dark (3:1 or more); card and divider lines unchanged | y - AD-014 |
+| D9: Categorias and Enviar fatura at 528px with no app header or tab bar | The phone layout (header and bottom tab bar) below 768px, with page content clear of the tab bar | y - AD-017 |
 
 ## Sources
 
