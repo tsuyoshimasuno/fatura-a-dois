@@ -2,9 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { nomeBase, nomesCompativeis } from './nome-base';
 
 describe('nome-base', () => {
-  it('BORDA-02: o nome-base é a descrição normalizada cortada em 18 caracteres', () => {
-    expect(nomeBase('Hotel Monreale Resor   Pocos De Cald Bra')).toBe('hotel monreale res');
+  it('BORDA-02: o nome-base é a descrição normalizada cortada em 18 caracteres, sem espaços', () => {
+    expect(nomeBase('Hotel Monreale Resor   Pocos De Cald Bra')).toBe('hotelmonrealeres');
     expect(nomeBase('  Livelo  ')).toBe('livelo');
+  });
+
+  it.each([
+    ['Tera Treinamentossao Paulobra', 'Tera Treinamentos      Sao Paulo     Bra'],
+    ['Apple.com/billsao Paulobra', 'Apple.com/bill    Sao Paulo     Bra'],
+    ['Uber Tripsao Paulobra', 'Uber Trip     Sao Paulo     Bra'],
+  ])('BORDA-04: loja de nome curto, cidade colada (out) e separada (nov), é a mesma: "%s" e "%s"', (outubro, novembro) => {
+    expect(nomesCompativeis(outubro, novembro)).toBe(true);
+    expect(nomesCompativeis(novembro, outubro)).toBe(true);
   });
 
   it.each([

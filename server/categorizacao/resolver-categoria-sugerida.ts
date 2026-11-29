@@ -14,6 +14,9 @@ type Executor = Pick<typeof db, 'select'>;
 // Decisão de tuning (não invariante, AD-3) -- ajustável sem mudar a forma da
 // consulta abaixo.
 const LIMIAR_SIMILARIDADE = 0.3;
+// Caracteres do começo do nome-base que a regra parecida (sem ser compatível)
+// tem de compartilhar com o lançamento (spec parcelas-duplicadas, CATS-03).
+const INICIO_DA_LOJA = 4;
 
 // Única função de resolução de categoria sugerida (AD-3) -- nenhum outro
 // ponto do código deve decidir isso de forma independente. Recebe o
@@ -43,7 +46,9 @@ export async function resolverCategoriaSugerida(
   // similaridade entre nomes-base. A mais recente vence nos dois casos.
   const base = nomeBase(estabelecimento);
   if (base === '') return null;
-  const baseRegra = sql`left(${regraCategorizacao.padraoEstabelecimento}, ${TAMANHO_NOME_BASE})`;
+  // Mesmo nome-base de `lib/parcelas/nome-base.ts`, calculado no banco: os 18
+  // primeiros caracteres da regra (já normalizada), sem espaços.
+  const baseRegra = sql`replace(left(${regraCategorizacao.padraoEstabelecimento}, ${TAMANHO_NOME_BASE}), ' ', '')`;
 
   const [compativel] = await executor
     .select({ categoriaId: regraCategorizacao.categoriaId })
@@ -78,7 +83,11 @@ export async function resolverCategoriaSugerida(
     .where(
       and(
         isNull(categoria.removidoEm),
-        sql`similarity(${baseRegra}, ${normalizado}) > ${LIMIAR_SIMILARIDADE}`
+        sql`similarity(${baseRegra}, ${normalizado}) > ${LIMIAR_SIMILARIDADE}`,
+        // Numa loja de nome curto, o nome-base é quase todo a cidade colada;
+        // sem esta trava, "Uber Xsao Paulobra" pegaria a categoria de
+        // "Bar Zesao Paulobra" (CATS-03). O começo da loja tem de bater.
+        sql`left(${baseRegra}, ${INICIO_DA_LOJA}) = left(${normalizado}, ${INICIO_DA_LOJA})`
       )
     )
     .orderBy(sql`${regraCategorizacao.atualizadoEm} DESC`)

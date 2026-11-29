@@ -28,10 +28,11 @@ Since the October 2026 bill, Itaú's .xlsx export appends the city and country t
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
 | Purchase date in the bill | The bill's date column on an installment row is the original purchase date, repeated on every installment. | True for all 31 production purchases (e.g. 08/08/2026 on all four hotel installments). | y - production data, 2026-11-29 |
-| Base name | The base name of a description is its normalised form (trimmed, spaces collapsed, lowercase) cut to its first 18 characters. Two descriptions are compatible when one base name is a prefix of the other. | 18 is the shortest old-format cut seen ("hotel monreale res"); every old name is a prefix of its new-format names. | y - agent default, backed by production data |
+| Base name | The base name of a description is its normalised form (trimmed, spaces collapsed, lowercase) cut to its first 18 characters, with the spaces removed. Two descriptions are compatible when one base name is a prefix of the other. | 18 is the shortest old-format cut seen ("hotel monreale res"); every old name is a prefix of its new-format names. Spaces are dropped because the October format glues the city to the name and the November format spaces it (Verifier finding 1). | y - agent default, backed by production data |
 | Which purchase survives a merge | The oldest purchase (lowest id) keeps its id; the others' installments move to it and the emptied purchases are deleted. | Keeps the purchase that the first imports and any earlier division point to. | y - agent default |
 | Name shown on Parcelas | The description of the purchase's first imported installment (lowest installment number, then lowest id). | user: "Nome sem a cidade (Recomendado)". | y |
 | Category suggestion in scope | Included in this feature. | user: "Incluir agora". | y |
+| Old unique key on purchases | Migration 0015 replaces the unique index (card, description, value, count) with a non-unique lookup index, so an identical description on a different purchase date creates a second purchase (PARC-02; Verifier finding 3). | The old key forced such a row into the existing purchase. | y - agent default |
 | Applying the merge to production | Runs only after the user's explicit go-ahead, after a run on the test project. | Production data change (blast radius). | y |
 
 **Open questions:** none - all resolved or logged above.
@@ -99,6 +100,7 @@ Since the October 2026 bill, Itaú's .xlsx export appends the city and country t
 - WHEN an installment row has a total of 1 ("1/1") THEN the system SHALL not create or link a purchase, as today. <!-- BORDA-01 -->
 - WHEN a base name is shorter than 18 characters THEN the system SHALL compare it in full as a prefix (e.g. "livelo" is compatible with "livelo santana de pa bra"). <!-- BORDA-02 -->
 - WHEN re-uploading a bill already imported THEN the system SHALL update its rows without creating purchases, as today. <!-- BORDA-03 -->
+- WHEN a short merchant name appears with the city glued (October format) and with the city spaced (November format) THEN the system SHALL treat both as the same merchant, on import and in the repair. <!-- BORDA-04 -->
 
 ## Implicit-requirement dimensions
 
@@ -138,6 +140,7 @@ Since the October 2026 bill, Itaú's .xlsx export appends the city and country t
 | BORDA-01 | Edge | Specify | Pending |
 | BORDA-02 | Edge | Specify | Pending |
 | BORDA-03 | Edge | Specify | Pending |
+| BORDA-04 | Edge | Verify fix | Pending |
 
 ## Success Criteria
 

@@ -210,12 +210,15 @@ Proof: run integ | ✓ CATS-03
 **C18** - No matching rule leaves the lançamento uncategorised (CATS-04)
 Proof: run integ | ✓ CATS-04
 
+**C19** - A short merchant with the city glued (Oct) and spaced (Nov) is one merchant, one purchase on import, and one group in the repair (BORDA-04)
+Proof: run integ | ✓ BORDA-04
+
 ---
 
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** Executed inline (5 tasks, no batch workers). `check_proofs.py` at `d7a1027`: 21 pass. Verifier (validate.md) dispatched at HEAD `d7a1027`; no screens sub-agent (no criterion cites a capture).
 **Walked:** none
 
 ---

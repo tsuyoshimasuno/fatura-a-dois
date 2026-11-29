@@ -56,6 +56,15 @@ describe('resolverCategoriaSugerida', () => {
     expect(await resolverCategoriaSugerida('Padaria Nova Erasao Paulobra')).toBeNull();
   });
 
+  it('CATS-03 numa loja de nome curto, a cidade colada não puxa a categoria de outra loja', async () => {
+    await regra('bar zesao paulobra', 'Restaurantes', 1);
+    await regra('apple.com/billsao paulobra', 'Assinaturas', 60);
+
+    expect(await resolverCategoriaSugerida('Uber Xsao Paulobra')).toBeNull();
+    // A regra curta no formato de outubro ainda serve à mesma loja no formato de novembro.
+    expect(await resolverCategoriaSugerida('Apple.com/bill    Sao Paulo     Bra')).toBe(cat.Assinaturas);
+  });
+
   it('CATS-04 sem regra que combine, fica sem categoria', async () => {
     await regra('hotel monreale res', 'Casa', 1);
 
