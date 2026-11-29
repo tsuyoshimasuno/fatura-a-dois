@@ -112,9 +112,11 @@ function NovaCategoria({ categorias, onCriada }: { categorias: CategoriaComUso[]
     if (noLimite || emVoo) return;
     const nomeTratado = nome.trim();
     if (!nomeTratado) return setErro(MENSAGEM.semNome);
-    if (!sugestao.icone) return setErro(MENSAGEM.semIcone);
+    // CAT-12 antes de CAT-10: um nome repetido não ganha sugestão de ícone
+    // (o ícone casado é da própria categoria), e o aviso certo é o do nome.
     const existente = nomeExiste(categorias, nomeTratado);
     if (existente) return setErro(MENSAGEM.nomeRepetido(existente.nome));
+    if (!sugestao.icone) return setErro(MENSAGEM.semIcone);
 
     const icone = sugestao.icone;
     setEmVoo(true);
@@ -140,7 +142,7 @@ function NovaCategoria({ categorias, onCriada }: { categorias: CategoriaComUso[]
   return (
     <form className="mm-card mm-newcat" onSubmit={criar} noValidate>
       <label className="mm-rotulo" htmlFor="nova-categoria-nome">
-        Nova categoria
+        Nova categoria · experimente digitar
       </label>
       <div className="mm-newcat__linha">
         <span className="mm-inp">

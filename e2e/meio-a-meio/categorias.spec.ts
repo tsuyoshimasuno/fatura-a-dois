@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/auth';
 import { CONTA_TSUYOSHI } from '../seed/contas-teste';
+import { ICONES } from '@/lib/meio-a-meio/icones';
 import { semear } from '../seed/seed';
+import { comBancoTeste } from '../seed/sql-teste';
 import { definirTemaSalvo } from '../seed/tema-teste';
 
 // Categorias (captures/categorias-claro.png) sobre o seed: Mercado (carrinho),
@@ -111,6 +113,42 @@ test.describe('Categorias', () => {
     await expect(sugestao(page)).toHaveText('Já existe uma categoria chamada Mercado.');
     await page.reload();
     await expect(page.locator('li.mm-crow')).toHaveCount(7);
+  });
+
+  test('CAT-12: digitar o nome de uma categoria ativa, sem escolher ícone, e "Criar" mostra "Já existe uma categoria chamada Transporte."', async ({ page }) => {
+    await abrir(page);
+    await nome(page).fill('Transporte');
+    // O ícone casado (carro) é da própria Transporte: nada fica selecionado.
+    await expect(grade(page).getByRole('radio', { checked: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Criar' }).click();
+    await expect(sugestao(page)).toHaveText('Já existe uma categoria chamada Transporte.');
+    await page.reload();
+    await expect(page.locator('li.mm-crow')).toHaveCount(7);
+  });
+
+  test('CAT-13: com 24 categorias ativas, "Criar" fica desabilitado e aparece a mensagem do limite', async ({ page }) => {
+    // O seed tem 7 categorias ativas; completa as 24 com os ícones livres.
+    await comBancoTeste(async (sql) => {
+      const usados = (await sql<{ icone: string }[]>`select icone from categoria where removido_em is null`).map((l) => l.icone);
+      const livres = ICONES.map((i) => i.chave).filter((c) => !usados.includes(c));
+      for (const [i, icone] of livres.entries()) {
+        await sql`insert into categoria (nome, icone) values (${`Extra ${i + 1}`}, ${icone})`;
+      }
+    });
+    await abrir(page);
+    await expect(page.locator('li.mm-crow')).toHaveCount(24);
+    await expect(page.getByRole('button', { name: 'Criar' })).toBeDisabled();
+    await expect(sugestao(page)).toHaveText('Limite de 24 categorias atingido. Remova uma categoria para liberar um ícone.');
+  });
+
+  test('EDGE-02: uma categoria sem lançamento na competência mostra "nenhum lançamento ainda" e a barra vazia', async ({ page }) => {
+    await abrir(page);
+    const assinaturas = linha(page, 'Assinaturas');
+    await expect(assinaturas).toContainText('nenhum lançamento ainda');
+    const barra = assinaturas.getByRole('img', { name: 'Parte de cada pessoa em Assinaturas' });
+    await expect(barra).toBeVisible();
+    const larguras = await barra.locator('span').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+    expect(larguras).toEqual([0, 0]);
   });
 
   test('CAT-17: a categoria que ganhou ícone na migração mostra "Revise o ícone" até alguém salvar um ícone para ela', async ({ page }) => {
