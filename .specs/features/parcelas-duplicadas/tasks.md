@@ -134,7 +134,7 @@ T4 → T5
 
 ---
 
-### T5: Category suggestion by base name
+### T5: Category suggestion by base name ✅
 
 **What**: `resolverCategoriaSugerida` first takes the most recent rule whose base name is compatible, then falls back to similarity between base names above the existing threshold.
 **Where**: `server/categorizacao/resolver-categoria-sugerida.ts` (modify)

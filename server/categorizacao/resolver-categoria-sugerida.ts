@@ -1,7 +1,7 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { categoria, regraCategorizacao } from '@/db/schema';
-import { normalizarEstabelecimento } from '@/server/shared/normalizar-estabelecimento';
+import { nomeBase, TAMANHO_NOME_BASE } from '@/lib/parcelas/nome-base';
 
 // `db` e uma transação (`tx`) expõem os mesmos métodos de consulta usados
 // aqui, mas são tipos nominalmente distintos no drizzle -- este tipo
@@ -35,7 +35,35 @@ export async function resolverCategoriaSugerida(
   estabelecimento: string,
   executor: Executor = db
 ): Promise<number | null> {
-  const normalizado = normalizarEstabelecimento(estabelecimento);
+  // Spec parcelas-duplicadas, CATS-01..04: desde out/2026 o Itaú cola a
+  // cidade ao nome ("Apple.com/billsao Paulobra"), e regras aprendidas nesse
+  // formato compartilham o texto da cidade. Compara só o nome-base (os 18
+  // primeiros caracteres normalizados) da regra e do lançamento: primeiro uma
+  // regra compatível (um nome-base é o começo do outro), depois a
+  // similaridade entre nomes-base. A mais recente vence nos dois casos.
+  const base = nomeBase(estabelecimento);
+  if (base === '') return null;
+  const baseRegra = sql`left(${regraCategorizacao.padraoEstabelecimento}, ${TAMANHO_NOME_BASE})`;
+
+  const [compativel] = await executor
+    .select({ categoriaId: regraCategorizacao.categoriaId })
+    .from(regraCategorizacao)
+    .innerJoin(categoria, eq(regraCategorizacao.categoriaId, categoria.id))
+    .where(
+      and(
+        isNull(categoria.removidoEm),
+        sql`${baseRegra} <> ''`,
+        sql`(starts_with(${base}, ${baseRegra}) or starts_with(${baseRegra}, ${base}))`
+      )
+    )
+    .orderBy(sql`${regraCategorizacao.atualizadoEm} DESC`)
+    .limit(1);
+
+  if (compativel) {
+    return compativel.categoriaId;
+  }
+
+  const normalizado = base;
 
   // Join com `categoria` + filtro de ativa: defesa em profundidade contra a
   // regra apontar para uma categoria já removida (soft-delete). Sob operação
@@ -50,7 +78,7 @@ export async function resolverCategoriaSugerida(
     .where(
       and(
         isNull(categoria.removidoEm),
-        sql`similarity(${regraCategorizacao.padraoEstabelecimento}, ${normalizado}) > ${LIMIAR_SIMILARIDADE}`
+        sql`similarity(${baseRegra}, ${normalizado}) > ${LIMIAR_SIMILARIDADE}`
       )
     )
     .orderBy(sql`${regraCategorizacao.atualizadoEm} DESC`)
