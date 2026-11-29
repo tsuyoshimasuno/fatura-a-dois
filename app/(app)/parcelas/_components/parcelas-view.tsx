@@ -95,7 +95,21 @@ function Compra({ compra, pessoas }: { compra: CompraEmAndamento; pessoas: Pesso
       )}
       <div className="mm-prow__info">
         <span className="mm-prow__nm">
-          <b>{compra.estabelecimento}</b>
+          {podeDividir ? (
+            // AD-016: a compra é o controle que abre "Dividir compra"; a área
+            // clicável cobre a linha toda (.mm-prow__abrir::after).
+            <button
+              type="button"
+              className="mm-prow__abrir"
+              aria-expanded={aberto}
+              aria-label={`Dividir compra ${compra.estabelecimento}`}
+              onClick={() => setAberto((v) => !v)}
+            >
+              {compra.estabelecimento}
+            </button>
+          ) : (
+            <b>{compra.estabelecimento}</b>
+          )}
           <CategoryTag icone={iconeValido(compra.categoriaIcone)} nome={compra.categoriaNome} />
         </span>
         <span className={`mm-dots mm-dots--${tipo}`} aria-hidden="true">
@@ -109,17 +123,6 @@ function Compra({ compra, pessoas }: { compra: CompraEmAndamento; pessoas: Pesso
         <small>
           {compra.parcelaNumero} de {compra.totalParcelas}
         </small>
-        {podeDividir && (
-          <button
-            type="button"
-            className="mm-link"
-            aria-expanded={aberto}
-            aria-label={`Dividir compra ${compra.estabelecimento}`}
-            onClick={() => setAberto((v) => !v)}
-          >
-            Dividir compra
-          </button>
-        )}
       </div>
       {aberto && podeDividir && (
         <div className="mm-prow__extra">
@@ -132,6 +135,7 @@ function Compra({ compra, pessoas }: { compra: CompraEmAndamento; pessoas: Pesso
             rotuloValor={`Valor por parcela de ${outro!.nome}`}
             onSalvar={async (valor) => depois(await dividirCompraParcelada(compra.compraId, outro!.usuarioId, valor))}
             onRemover={async () => depois(await removerDivisaoCompra(compra.compraId))}
+            onFechar={() => setAberto(false)}
           />
         </div>
       )}
