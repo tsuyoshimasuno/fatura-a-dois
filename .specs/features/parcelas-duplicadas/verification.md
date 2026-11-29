@@ -1,0 +1,36 @@
+# Parcelas Duplicadas verification
+
+**Verdict**: FAIL
+**Proofs**: `proofs.md` at d7a1027
+**Verifier**: independent sub-agent (author != verifier)
+
+## Checks
+
+| Check | Test | Holds |
+| --- | --- | --- |
+| C1 | `lib/parcelas/nome-base.test.ts` `BORDA-02: ...` (5 tests, production pairs + short names + different merchants + empty) | yes - asserts true/false both ways on old/new pairs and short-name prefix; does not cover a short merchant in the glued Oct format against the spaced Nov format (see finding 1) |
+| C2 | `server/parcelas/compra-pela-data.integ.test.ts` `PARC-01 as parcelas no formato novo entram na compra do formato antigo` | yes - three formats through `processarUpload`, asserts 1 purchase with 3 installments and the old-format name; fails under the old name key |
+| C3 | `compra-pela-data.integ.test.ts` `PARC-02 uma parcela sem compra correspondente cria uma compra nova` | no - the second row has a different date and a different description; with an identical description and a different date the row links to the existing purchase (finding 3) |
+| C4 | `compra-pela-data.integ.test.ts` `PARC-03 com duas compras correspondentes, a parcela entra na mais antiga` | yes - asserts the lowest id; a `desc` order would fail it |
+| C5 | `compra-pela-data.integ.test.ts` `PARC-04 mesmo cartão, data, valor e total com nomes incompatíveis ficam duas compras` | yes - same card/date/value/count, two merchants, both formats, asserts 2 purchases with 2 installments each |
+| C6 | `compra-pela-data.integ.test.ts` `PARC-05 a parcela no formato novo herda a divisão da compra, limitada ao seu valor` | yes - asserts recipient and value inherited across two format changes; the cap is not exercised here (45000 < 52218), but it is the unchanged clamp at `server/ingestao/upload.ts:263-266`, applied after the link on every row and proven by `dividir-compra.integ.test.ts` `PAR-06 a divisão herdada maior que a parcela importada fica no valor da parcela` in the same integ run |
+| C7 | `server/parcelas/compras-em-andamento.integ.test.ts` `PARC-06: mostra a descrição da primeira parcela importada, sem a cidade das parcelas novas` | yes - asserts `'Magazine Luiza'` while the latest installment carries the city; using the latest row or the lowercase purchase name would fail it |
+| C8 | `compra-pela-data.integ.test.ts` `BORDA-01 uma linha "1/1" não cria nem liga compra` | yes |
+| C9 | `compra-pela-data.integ.test.ts` `BORDA-03 reenviar a mesma fatura não cria compra` | yes - asserts `0 novos`, 1 purchase, 2 installments |
+| C10 | `scripts/reparar-compras-parceladas.integ.test.ts` `REP-01 junta cada grupo compatível na compra mais antiga e apaga as vazias` | yes - exact report, moved rows, deleted and kept ids, incl. other card, other date, incompatible merchant; no non-transitive A~B~C chain in the fixture (code handles it by union-find over all installment names) |
+| C11 | `reparar-compras-parceladas.integ.test.ts` `REP-02 rodar de novo não muda nada` | yes |
+| C12 | `reparar-compras-parceladas.integ.test.ts` `REP-03 se uma etapa falha, nada muda` | yes - failure after the update, asserts installments and purchases unchanged |
+| C13 | `reparar-compras-parceladas.integ.test.ts` `REP-04 o relatório mostra, por grupo, a compra que fica, as que entraram nela e as parcelas movidas` | yes |
+| C14 | `reparar-compras-parceladas.integ.test.ts` `REP-05 sem --env o script se recusa a rodar e não toca o banco` | yes - runs the CLI, asserts exit 1, usage text, data unchanged |
+| C15 | `server/categorizacao/resolver-categoria-sugerida.integ.test.ts` `CATS-01 uma regra compatível dá a categoria; entre várias, a mais recente` + `CATS-01 a regra compatível vence uma regra mais recente que só é parecida` | yes |
+| C16 | `resolver-categoria-sugerida.integ.test.ts` `CATS-02 sem regra compatível, compara os nomes-base por similaridade` | yes |
+| C17 | `resolver-categoria-sugerida.integ.test.ts` `CATS-03 lojas diferentes com a mesma cidade colada não se confundem` | no - its merchants are long enough that the 18-char base holds at most "sa" of the city; for short merchants the base still carries the city and the similarity fallback matches through it (finding 2) |
+| C18 | `resolver-categoria-sugerida.integ.test.ts` `CATS-04 sem regra que combine, fica sem categoria` | yes |
+
+## Findings
+
+| Finding | Evidence | Fix | Closed |
+| --- | --- | --- | --- |
+| 1. A purchase that starts in the Oct format with a merchant shorter than 18 chars is duplicated in Nov, at import and in the repair | `lib/parcelas/nome-base.ts:20-25`: the glued Oct form and the spaced Nov form diverge inside 18 chars: `"tera treinamentoss"` vs `"tera treinamentos "`, `"apple.com/billsao "` vs `"apple.com/bill sao"`, `"uber tripsao paulo"` vs `"uber trip sao paul"`. Throwaway integ at d7a1027: `Tera Treinamentossao Paulobra` (1/6, 20/09/2026) then `Tera Treinamentos      Sao Paulo     Bra` (2/6, same date/value) through `processarUpload` gave 2 purchases. The old-format name only bridges this when an old-format installment exists, so purchases made from Sep/Oct 2026 onward and every future format change stay split; `scripts/reparar-compras-parceladas.ts:32-36` uses the same rule and won't merge them either | new criterion (new ID): Oct-glued and Nov-spaced descriptions of one short merchant, same card/date/value/count, are one purchase. Prove it through `processarUpload` (2 bills, 1 purchase) and in the repair (2 purchases -> 1 group), while PARC-04's Shopee/Pier still stay apart | |
+| 2. CATS-03 is broken for short merchants: shared city text still matches through the similarity fallback | `server/categorizacao/resolver-categoria-sugerida.ts:74-85` compares `left(padrao,18)` with the 18-char base, which for a short merchant is mostly city. Throwaway integ at d7a1027: the only rule is `bar zesao paulobra`, and `resolverCategoriaSugerida('Uber Xsao Paulobra')` returned that rule's category (similarity 0.407 > 0.3). C17's test never builds a base that still contains the city | prove that `"Uber Xsao Paulobra"` gets `null` (no suggestion) given a rule `"bar zesao paulobra"`, and that a short Oct-format rule still serves its own merchant in Nov format (`apple.com/billsao paulobra` -> `Apple.com/bill    Sao Paulo     Bra`) | |
+| 3. PARC-02 is violated when the description is identical and the date differs: the row links to the existing purchase | `server/parcelas/identificar-compra-parcelada.ts:107-153`: when the date lookup misses, `onConflictDoNothing` on the old unique key (card, name, value, count) returns the existing purchase. Throwaway integ at d7a1027: `Hotel Monreale Res` 1/10 on 08/08, then 2/10 on 08/08 plus a new 1/10 on 15/09 (same value) gave 1 purchase with 3 installments, two of them "1 de 10". C3's test changes the name as well as the date, and the REP-01 fixture renames `outraData` to `'... bra 2'` only to dodge that unique key. A real second purchase from the same merchant at the same installment value would vanish from Parcelas and the projection | prove through `processarUpload` that an identical description with a different purchase date creates a second purchase (this needs the unique key, or the conflict fallback, to stop deciding identity without the date), and that a re-upload (BORDA-03) still creates none | |
