@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 8,
+  "next_id": 12,
   "lessons": [
     {
       "id": "L-001",
@@ -130,6 +130,78 @@
       ],
       "created": "2026-11-29T14:48:28Z",
       "last_seen": "2026-11-29T14:48:28Z"
+    },
+    {
+      "id": "L-008",
+      "key": "weak_test::test text identity rules against every format the source has shipped glued and spaced short and long names",
+      "text": "Test text-identity rules against every format the source has shipped, glued and spaced, short and long names.",
+      "signal": "weak_test",
+      "scope": "parcelas",
+      "status": "candidate",
+      "features": [
+        "parcelas-duplicadas"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C1 (parcelas)"
+      ],
+      "created": "2026-11-29T19:52:40Z",
+      "last_seen": "2026-11-29T19:52:40Z"
+    },
+    {
+      "id": "L-009",
+      "key": "weak_test::when a criterion says no match creates new vary only the key field under test keeping everything else identical",
+      "text": "When a criterion says 'no match creates new', vary only the key field under test, keeping everything else identical.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "parcelas-duplicadas"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C3 (tests)"
+      ],
+      "created": "2026-11-29T19:52:40Z",
+      "last_seen": "2026-11-29T19:52:40Z"
+    },
+    {
+      "id": "L-010",
+      "key": "weak_test::for a must not match rule test inputs that share a common prefix payment processors as well as different starts",
+      "text": "For a 'must not match' rule, test inputs that share a common prefix (payment processors) as well as different starts.",
+      "signal": "weak_test",
+      "scope": "categorizacao",
+      "status": "candidate",
+      "features": [
+        "parcelas-duplicadas"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C17 (categorizacao)"
+      ],
+      "created": "2026-11-29T19:52:40Z",
+      "last_seen": "2026-11-29T19:52:40Z"
+    },
+    {
+      "id": "L-011",
+      "key": "gate_fail::check test fixtures against production data shape before keying identity on a field unrealistic fixtures hide or fake regressions",
+      "text": "Check test fixtures against production data shape before keying identity on a field; unrealistic fixtures hide or fake regressions.",
+      "signal": "gate_fail",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "parcelas-duplicadas"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "PAR-06 (tests)"
+      ],
+      "created": "2026-11-29T19:52:41Z",
+      "last_seen": "2026-11-29T19:52:41Z"
     }
   ]
 }

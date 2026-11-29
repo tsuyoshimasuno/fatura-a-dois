@@ -56,6 +56,30 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: LAN-05 (spec)
 - last seen: 2026-11-29T14:48:28Z
 
+### L-008 - Test text-identity rules against every format the source has shipped, glued and spaced, short and long names.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `parcelas` · harmful: 0
+- features: parcelas-duplicadas
+- evidence: C1 (parcelas)
+- last seen: 2026-11-29T19:52:40Z
+
+### L-009 - When a criterion says 'no match creates new', vary only the key field under test, keeping everything else identical.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: parcelas-duplicadas
+- evidence: C3 (tests)
+- last seen: 2026-11-29T19:52:40Z
+
+### L-010 - For a 'must not match' rule, test inputs that share a common prefix (payment processors) as well as different starts.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `categorizacao` · harmful: 0
+- features: parcelas-duplicadas
+- evidence: C17 (categorizacao)
+- last seen: 2026-11-29T19:52:40Z
+
+### L-011 - Check test fixtures against production data shape before keying identity on a field; unrealistic fixtures hide or fake regressions.
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: parcelas-duplicadas
+- evidence: PAR-06 (tests)
+- last seen: 2026-11-29T19:52:41Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
