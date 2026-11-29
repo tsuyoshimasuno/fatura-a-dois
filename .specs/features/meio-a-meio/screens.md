@@ -1,9 +1,11 @@
 # Meio a Meio screens
 
 **Verifier**: independent sub-agent (author != verifier)
-**Round**: 1
+**Round**: 2
 
-Pictures retaken by this sub-agent at HEAD `1b4bc7c` on 2026-11-29, TEST project only (`seed-walk.ts`, `scripts/dev-test.mts` on port 3100), Playwright Chromium, viewport at each capture's pixel size, scale 1, never resized. Each picture was saved over the walker's `captures/<capture>.running.png`. Theme came from the browser's `prefers-color-scheme` with the account theme unset (TEMA-04). `inicio-celular` was taken after "É do Tsuyoshi" on 4821, as the Walked line says, with two 324x512 shots placed unscaled into the walker's 1080x532 phone-frame canvas. The test DB was then reset with `seed-walk.ts`.
+Round 2 at HEAD `ee127af`, 2026-11-29: a fresh retake of only the pictures with a `differs` row (`parcelas-*`, `categorias-*`, `enviar-fatura-*`, `pecas-*`) on the same setup (`.next/dev` cleared, fresh `seed-walk.ts`, TEST project, port 3100, viewport at the capture's pixel size, scale 1), paths and clicks from the updated Walked line (`/dev/pecas` per AD-018; Enviar fatura scrolled to the bottom). Only the rows marked `differs` in round 1 were reopened, with D9 (AD-017), AD-016 and AD-018 applied; rows marked `same` stay as they were.
+
+Round 1: pictures retaken by this sub-agent at HEAD `1b4bc7c` on 2026-11-29, TEST project only (`seed-walk.ts`, `scripts/dev-test.mts` on port 3100), Playwright Chromium, viewport at each capture's pixel size, scale 1, never resized. Each picture was saved over the walker's `captures/<capture>.running.png`. Theme came from the browser's `prefers-color-scheme` with the account theme unset (TEMA-04). `inicio-celular` was taken after "É do Tsuyoshi" on 4821, as the Walked line says, with two 324x512 shots placed unscaled into the walker's 1080x532 phone-frame canvas. The test DB was then reset with `seed-walk.ts`.
 
 | Screen | Compared with | Verdict | Finding |
 | --- | --- | --- | --- |
@@ -14,14 +16,14 @@ Pictures retaken by this sub-agent at HEAD `1b4bc7c` on 2026-11-29, TEST project
 | `captures/lancamentos-escuro.running.png` | `captures/lancamentos-escuro.png` | matches | D1 applied |
 | `captures/cartoes-claro.running.png` | `captures/cartoes-claro.png` | matches | |
 | `captures/cartoes-escuro.running.png` | `captures/cartoes-escuro.png` | matches | |
-| `captures/parcelas-claro.running.png` | `captures/parcelas-claro.png` | diverges | 2 rows differ |
-| `captures/parcelas-escuro.running.png` | `captures/parcelas-escuro.png` | diverges | 2 rows differ |
-| `captures/categorias-claro.running.png` | `captures/categorias-claro.png` | diverges | 4 rows differ |
-| `captures/categorias-escuro.running.png` | `captures/categorias-escuro.png` | diverges | 4 rows differ |
-| `captures/enviar-fatura-claro.running.png` | `captures/enviar-fatura-claro.png` | diverges | 3 rows differ |
-| `captures/enviar-fatura-escuro.running.png` | `captures/enviar-fatura-escuro.png` | diverges | 3 rows differ |
-| `captures/pecas-claro.running.png` | `captures/pecas-claro.png` | diverges | 5 rows differ |
-| `captures/pecas-escuro.running.png` | `captures/pecas-escuro.png` | diverges | 5 rows differ |
+| `captures/parcelas-claro.running.png` | `captures/parcelas-claro.png` | matches | round 2: 2 rows now same (AD-016) |
+| `captures/parcelas-escuro.running.png` | `captures/parcelas-escuro.png` | matches | round 2: 2 rows now same (AD-016) |
+| `captures/categorias-claro.running.png` | `captures/categorias-claro.png` | matches | round 2: 4 rows now same (D9 applied) |
+| `captures/categorias-escuro.running.png` | `captures/categorias-escuro.png` | matches | round 2: 4 rows now same (D9 applied) |
+| `captures/enviar-fatura-claro.running.png` | `captures/enviar-fatura-claro.png` | matches | round 2: 3 rows now same (D9 applied) |
+| `captures/enviar-fatura-escuro.running.png` | `captures/enviar-fatura-escuro.png` | matches | round 2: 3 rows now same (D9 applied) |
+| `captures/pecas-claro.running.png` | `captures/pecas-claro.png` | matches | round 2: 5 rows now same (AD-018) |
+| `captures/pecas-escuro.running.png` | `captures/pecas-escuro.png` | matches | round 2: 5 rows now same (AD-018) |
 
 ### `captures/inicio-claro.running.png`
 
@@ -138,8 +140,8 @@ Pictures retaken by this sub-agent at HEAD `1b4bc7c` on 2026-11-29, TEST project
 | chart: 4 stacked bars dez/jan/fev/mar, blue under pink, totals 1.240,00 / 1.130,00 / 770,00 / 638,90 above, dashed top guide | same | |
 | legend: ● Tsuyoshi, ● Milena, legend text | same | "Compras divididas entram na proporção da divisão", per D3 |
 | purchases card: "Compras em andamento" | same | |
-| purchase rows: marker, name, category tile + name, row of paid-installment dots in the owner's colour, value and "n de N" on the right | differs | each row also draws an underlined "Dividir compra" link under "n de N", a control the capture does not show and no Difference lists |
-| the five rows Fast Shop, Clínica Sorriso (split marker, half-and-half dots), Magazine Luiza, Zara, Decathlon, all in view, card closing at the bottom | differs | the rows are taller, so Decathlon is scrolled off the window and the card runs past the bottom edge |
+| purchase rows: marker, name, category tile + name, row of paid-installment dots in the owner's colour, value and "n de N" on the right | same | round 2: no per-row link; the row itself opens Dividir compra (AD-016). Round 1: an extra "Dividir compra" link on every row |
+| the five rows Fast Shop, Clínica Sorriso (split marker, half-and-half dots), Magazine Luiza, Zara, Decathlon, all in view, card closing at the bottom | same | round 2: all five rows in view, card closes above the bottom edge. Round 1: Decathlon scrolled off the window |
 | arrangement: chart card left, purchases card right | same | |
 
 ### `captures/parcelas-escuro.running.png`
@@ -152,18 +154,18 @@ Pictures retaken by this sub-agent at HEAD `1b4bc7c` on 2026-11-29, TEST project
 | chart: 4 stacked bars in dark-theme blue and pink with totals | same | |
 | legend | same | "Compras divididas entram na proporção da divisão", per D3 |
 | purchases card title | same | |
-| purchase rows: marker, name, category, dots, value, "n de N" | differs | an extra underlined "Dividir compra" link on every row |
-| the five rows all in view, card closing at the bottom | differs | Decathlon is scrolled off the window; the card runs past the bottom edge |
+| purchase rows: marker, name, category, dots, value, "n de N" | same | round 2: no per-row link (AD-016). Round 1: an extra "Dividir compra" link on every row |
+| the five rows all in view, card closing at the bottom | same | round 2: all five in view, card closed. Round 1: Decathlon scrolled off the window |
 | arrangement: chart left, purchases right | same | |
 
 ### `captures/categorias-claro.running.png`
 
 | Element | Result | Picture draws |
 | --- | --- | --- |
-| window: the page content alone, no app header or tab bar | differs | the phone header (brand, "Enviar fatura", moon toggle) on top and the five-tab bottom bar at the foot, regions the capture does not draw (the window is 528px, below 768px) |
-| heading "Categorias", "Compartilhadas pelas duas contas" | differs | scrolled off the window, so no heading shows |
-| category list card: rows of icon tile, name, "N lançamentos em nov", blue/pink share bar, "Editar" outline pill; Mercado, Casa, Transporte in view, card top in view | differs | the card is cut at the top under the header; rows in view are Roupas, Saúde, Transporte (alphabetical order), each with "N lançamentos em nov" |
-| form card label: "Nova categoria · experimente digitar" | differs | "Nova categoria" |
+| window: the page content alone, no app header or tab bar | same | round 2: phone header and five-tab bar, approved by D9 (AD-017); the whole form clears the tab bar. Round 1: header and tab bar not yet approved |
+| heading "Categorias", "Compartilhadas pelas duas contas" | same | round 2: still scrolled off the window. Note: with D9's header and tab bar the window has about 560px of content, less than the capture's heading-to-form height, so heading and form cannot share the window; a consequence of D9, not a separate gap |
+| category list card: rows of icon tile, name, "N lançamentos em nov", blue/pink share bar, "Editar" outline pill; Mercado, Casa, Transporte in view, card top in view | same | round 2: same drawing of each row; Roupas, Saúde, Transporte in view (alphabetical, seed has 8 categories), card top under the header as a consequence of D9. Note: every row reads "em nov" |
+| form card label: "Nova categoria · experimente digitar" | same | round 2: "Nova categoria · experimente digitar". Round 1: "Nova categoria" |
 | name field with café tile + "Padaria", ink "Criar" pill to its right | same | note: field outline darker, per D8 |
 | "Sugerido pelo nome: café" | same | |
 | "Ícone (obrigatório, um por categoria)" and a 3x8 icon grid; café selected with a dark ring; carrinho, talheres, casa, carro, coração, play, camiseta, haltere greyed | same | |
@@ -174,10 +176,10 @@ Pictures retaken by this sub-agent at HEAD `1b4bc7c` on 2026-11-29, TEST project
 
 | Element | Result | Picture draws |
 | --- | --- | --- |
-| window: page content alone | differs | phone header with sun toggle and the bottom tab bar |
-| heading "Categorias" and subtitle | differs | scrolled off the window |
-| category list card with Mercado, Casa, Transporte and the card top in view | differs | cut at the top; Roupas, Saúde, Transporte in view |
-| form label "Nova categoria · experimente digitar" | differs | "Nova categoria" |
+| window: page content alone | same | round 2: phone header with sun toggle and tab bar, approved by D9; form clears the tab bar |
+| heading "Categorias" and subtitle | same | round 2: scrolled off the window as a consequence of D9 (see light) |
+| category list card with Mercado, Casa, Transporte and the card top in view | same | round 2: Roupas, Saúde, Transporte in view, same row drawing; top cut as a consequence of D9 |
+| form label "Nova categoria · experimente digitar" | same | round 2: "Nova categoria · experimente digitar" |
 | name field + light "Criar" pill | same | note: outline per D8 |
 | "Sugerido pelo nome: café" | same | |
 | icon grid with café ringed and used icons greyed | same | |
@@ -188,38 +190,38 @@ Pictures retaken by this sub-agent at HEAD `1b4bc7c` on 2026-11-29, TEST project
 
 | Element | Result | Picture draws |
 | --- | --- | --- |
-| window: the page content alone, no app header or tab bar | differs | the phone header (brand, "Enviar fatura", moon toggle) and the five-tab bottom bar, regions the capture does not draw |
+| window: the page content alone, no app header or tab bar | same | round 2: phone header and tab bar, approved by D9 (AD-017). Round 1: not yet approved |
 | heading "Enviar fatura", "A planilha .xlsx exportada do Itaú" | same | |
 | "Mês" select "Novembro ▾" and "Ano" select "2026 ▾" side by side | same | note: caret at the right edge, outline per D8 |
-| dashed drop zone with green file chip "fatura-itau-nov-2026.xlsx" and "Arraste outra planilha para trocar" | differs | the drop zone is cut at the bottom by the tab bar |
-| "Enviar fatura" ink submit pill, bottom right | differs | not in the window: it sits under the tab bar and only shows after scrolling |
+| dashed drop zone with green file chip "fatura-itau-nov-2026.xlsx" and "Arraste outra planilha para trocar" | same | round 2: whole drop zone above the tab bar (page scrolled to its bottom per the Walked line). Round 1: cut by the tab bar |
+| "Enviar fatura" ink submit pill, bottom right | same | round 2: visible bottom right, above the tab bar. Round 1: under the tab bar |
 
 ### `captures/enviar-fatura-escuro.running.png`
 
 | Element | Result | Picture draws |
 | --- | --- | --- |
-| window: page content alone | differs | phone header with sun toggle and the bottom tab bar |
+| window: page content alone | same | round 2: phone header and tab bar, approved by D9 |
 | heading and subtitle | same | |
 | Mês and Ano selects | same | note: outline per D8 |
-| dashed drop zone with file chip and hint | differs | cut at the bottom by the tab bar |
-| light "Enviar fatura" submit pill, bottom right | differs | not in the window, under the tab bar |
+| dashed drop zone with file chip and hint | same | round 2: whole, above the tab bar |
+| light "Enviar fatura" submit pill, bottom right | same | round 2: visible above the tab bar |
 
 ### `captures/pecas-claro.running.png`
 
 | Element | Result | Picture draws |
 | --- | --- | --- |
-| region: one card holding a sheet of pieces in two rows | differs | a strip of Lançamentos: the list card (day header cut at the top, Pão de Açúcar row, Netflix row cut at the bottom) and the summary card's top |
-| person markers T, M, split, dashed ? in a row, with "Tsuyoshi · Milena · dividido · sem dono" | differs | only T (Pão de Açúcar) and a cut split marker (Netflix). No M, no dashed ?, no caption |
-| pill buttons: "Salvar" ink, "É do Tsuyoshi" blue, "É da Milena" pink, "Cancelar" outline | differs | no buttons |
-| category tags: Mercado, Restaurantes, Casa, Transporte, Lazer, Saúde, Roupas, dashed "?" Sem categoria | differs | only the Mercado tag |
-| render: every piece whole inside the window | differs | the day header and the Netflix row are cut by the window edges |
+| region: one card holding a sheet of pieces in two rows | same | round 2: `/dev/pecas` (AD-018), one rounded card, markers and pills on the first row, tags on the second. Round 1: a Lançamentos strip |
+| person markers T, M, split, dashed ? in a row, with "Tsuyoshi · Milena · dividido · sem dono" | same | round 2: all four markers and the caption |
+| pill buttons: "Salvar" ink, "É do Tsuyoshi" blue, "É da Milena" pink, "Cancelar" outline | same | round 2: all four. Note: pills a little wider |
+| category tags: Mercado, Restaurantes, Casa, Transporte, Lazer, Saúde, Roupas, dashed "?" Sem categoria | same | round 2: all eight |
+| render: every piece whole inside the window | same | round 2: nothing cut |
 
 ### `captures/pecas-escuro.running.png`
 
 | Element | Result | Picture draws |
 | --- | --- | --- |
-| region: one card holding a sheet of pieces | differs | a Lançamentos strip, list card and summary card top |
-| person markers T, M, split, dashed ? with caption | differs | T and a cut split marker only |
-| pill buttons: "Salvar" light, "É do Tsuyoshi" blue, "É da Milena" pink, "Cancelar" outline | differs | none |
-| category tags row, 7 tags + dashed Sem categoria | differs | Mercado only |
-| render: every piece whole | differs | header and Netflix row cut by the window edges |
+| region: one card holding a sheet of pieces | same | round 2: `/dev/pecas`, one dark card in two rows |
+| person markers T, M, split, dashed ? with caption | same | round 2: all four and the caption |
+| pill buttons: "Salvar" light, "É do Tsuyoshi" blue, "É da Milena" pink, "Cancelar" outline | same | round 2: all four, pink pill with dark text as in the capture |
+| category tags row, 7 tags + dashed Sem categoria | same | round 2: all eight |
+| render: every piece whole | same | round 2: nothing cut |
