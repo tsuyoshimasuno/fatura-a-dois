@@ -1,14 +1,14 @@
 # meio-a-meio proofs
 
-**HEAD**: ee127af
-**Tree**: dirty - .design-sync/config.json, .design-sync/previews/Sidebar.tsx, .design-sync/previews/SidebarContent.tsx, .design-sync/previews/SidebarFooter.tsx, .design-sync/previews/SidebarGroup.tsx
+**HEAD**: a058382
+**Tree**: clean
 **Shell**: C:/Program Files/Git\bin\bash.exe
-**Result**: 80 pass, 9 fail
+**Result**: 89 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
-| C1 | `browser captures/pecas-claro.running.png` | **diverges** (screens.md) |
-| C2 | `browser captures/pecas-escuro.running.png` | **diverges** (screens.md) |
+| C1 | `browser captures/pecas-claro.running.png` | pass |
+| C2 | `browser captures/pecas-escuro.running.png` | pass |
 | C3 | `run e2e / ✓ TEMA-02` | pass |
 | C4 | `run e2e / ✓ TEMA-03` | pass |
 | C5 | `run e2e / ✓ TEMA-04` | pass |
@@ -19,7 +19,7 @@
 | C10 | `run e2e / ✓ PES-02` | pass |
 | C11 | `run e2e / ✓ PES-03` | pass |
 | C12 | `run e2e / ✓ PES-04` | pass |
-| C13 | `browser captures/pecas-claro.running.png` | **diverges** (screens.md) |
+| C13 | `browser captures/pecas-claro.running.png` | pass |
 | C14 | `run e2e / ✓ PES-06` | pass |
 | C15 | `run unit / ✓ PES-07` | pass |
 | C16 | `browser captures/inicio-claro.running.png` | pass |
@@ -52,8 +52,8 @@
 | C43 | `run integ / ✓ CAR-07` | pass |
 | C44 | `run e2e / ✓ CAR-08` | pass |
 | C45 | `run integ / ✓ CAR-09` | pass |
-| C46 | `browser captures/categorias-claro.running.png` | **diverges** (screens.md) |
-| C47 | `browser captures/categorias-escuro.running.png` | **diverges** (screens.md) |
+| C46 | `browser captures/categorias-claro.running.png` | pass |
+| C47 | `browser captures/categorias-escuro.running.png` | pass |
 | C48 | `run unit / ✓ CAT-02` | pass |
 | C49 | `run unit / ✓ CAT-03` | pass |
 | C50 | `run unit / ✓ CAT-04` | pass |
@@ -72,14 +72,14 @@
 | C63 | `run e2e / ✓ CAT-17` | pass |
 | C64 | `run unit / ✓ CAT-18` | pass |
 | C65 | `run e2e / ✓ ENV-01` | pass |
-| C66 | `browser captures/enviar-fatura-claro.running.png` | **diverges** (screens.md) |
-| C67 | `browser captures/enviar-fatura-escuro.running.png` | **diverges** (screens.md) |
+| C66 | `browser captures/enviar-fatura-claro.running.png` | pass |
+| C67 | `browser captures/enviar-fatura-escuro.running.png` | pass |
 | C68 | `run e2e / ✓ ENV-03` | pass |
 | C69 | `run e2e / ✓ ENV-04` | pass |
 | C70 | `run e2e / ✓ ENV-05` | pass |
 | C71 | `run e2e / ✓ ENV-06` | pass |
-| C72 | `browser captures/parcelas-claro.running.png` | **diverges** (screens.md) |
-| C73 | `browser captures/parcelas-escuro.running.png` | **diverges** (screens.md) |
+| C72 | `browser captures/parcelas-claro.running.png` | pass |
+| C73 | `browser captures/parcelas-escuro.running.png` | pass |
 | C74 | `run unit / ✓ PAR-02` | pass |
 | C75 | `run unit / ✓ PAR-03` | pass |
 | C76 | `run e2e / ✓ PAR-04` | pass |
@@ -122,16 +122,16 @@
 `Run unit` - exit 0
 
 ```
- ✓ lib/meio-a-meio/pessoas.test.ts > artigo > PES-06: "o" para a conta azul (Tsuyoshi) e "a" para a rosa (Milena) 3ms
- ✓ lib/meio-a-meio/pessoas.test.ts > nomeExibicao > PES-07: o nome salvo no perfil vence o derivado do e-mail 0ms
- ✓ lib/meio-a-meio/pessoas.test.ts > nomeExibicao > PES-07: sem nome salvo, mostra o nome derivado do e-mail por primeiroNome 0ms
- ✓ lib/meio-a-meio/pessoas.test.ts > nomeExibicao > PES-07: um nome salvo vazio ou só com espaços conta como sem nome 0ms
+ ✓ lib/meio-a-meio/pessoas.test.ts > artigo > PES-06: "o" para a conta azul (Tsuyoshi) e "a" para a rosa (Milena) 5ms
+ ✓ lib/meio-a-meio/pessoas.test.ts > nomeExibicao > PES-07: o nome salvo no perfil vence o derivado do e-mail 1ms
+ ✓ lib/meio-a-meio/pessoas.test.ts > nomeExibicao > PES-07: sem nome salvo, mostra o nome derivado do e-mail por primeiroNome 1ms
+ ✓ lib/meio-a-meio/pessoas.test.ts > nomeExibicao > PES-07: um nome salvo vazio ou só com espaços conta como sem nome 1ms
  ✓ lib/meio-a-meio/pessoas.test.ts > inicial > PES-02: a inicial é a primeira letra do nome, maiúscula 1ms
 
  Test Files  9 passed (9)
       Tests  68 passed (68)
-   Start at  11:05:27
-   Duration  1.53s (transform 764ms, setup 0ms, import 1.82s, tests 168ms, environment 3ms)
+   Start at  11:40:32
+   Duration  1.65s (transform 730ms, setup 0ms, import 1.90s, tests 200ms, environment 3ms)
 
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json

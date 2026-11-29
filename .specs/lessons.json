@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "promote_threshold": 2,
+  "window_days": 45,
+  "quarantine_threshold": 2,
+  "next_id": 8,
+  "lessons": [
+    {
+      "id": "L-001",
+      "key": "weak_test::test a persisted preference from a context that already holds its cache cookie not only from a fresh context",
+      "text": "Test a persisted preference from a context that already holds its cache cookie, not only from a fresh context.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "meio-a-meio"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C4 (e2e)"
+      ],
+      "created": "2026-11-29T14:48:27Z",
+      "last_seen": "2026-11-29T14:48:27Z"
+    },
+    {
+      "id": "L-002",
+      "key": "weak_test::when a form has several validations test the one whose input also trips an earlier check so the order is proved",
+      "text": "When a form has several validations, test the one whose input also trips an earlier check, so the order is proved.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "meio-a-meio"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C58 (e2e)"
+      ],
+      "created": "2026-11-29T14:48:27Z",
+      "last_seen": "2026-11-29T14:48:27Z"
+    },
+    {
+      "id": "L-003",
+      "key": "gate_fail::never prove a criterion with a walk the walked line does not actually describe prefer an e2e for error and empty states",
+      "text": "Never prove a criterion with a walk the Walked line does not actually describe; prefer an e2e for error and empty states.",
+      "signal": "gate_fail",
+      "scope": "tasks",
+      "status": "candidate",
+      "features": [
+        "meio-a-meio"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C23 (tasks)"
+      ],
+      "created": "2026-11-29T14:48:28Z",
+      "last_seen": "2026-11-29T14:48:28Z"
+    },
+    {
+      "id": "L-004",
+      "key": "weak_test::when behaviour branches on the person blue or pink test both branches",
+      "text": "When behaviour branches on the person (blue or pink), test both branches.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "meio-a-meio"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C86 (e2e)"
+      ],
+      "created": "2026-11-29T14:48:28Z",
+      "last_seen": "2026-11-29T14:48:28Z"
+    },
+    {
+      "id": "L-005",
+      "key": "spec_precision_gap::check a binding palette against the contrast criterion during specify before the captures bind",
+      "text": "Check a binding palette against the contrast criterion during Specify, before the captures bind.",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "meio-a-meio"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "TEMA-06 (spec)"
+      ],
+      "created": "2026-11-29T14:48:28Z",
+      "last_seen": "2026-11-29T14:48:28Z"
+    },
+    {
+      "id": "L-006",
+      "key": "ac_gap::a capture that draws a component sheet needs a running page for it planned in tasks or it can never be judged",
+      "text": "A capture that draws a component sheet needs a running page for it, planned in tasks, or it can never be judged.",
+      "signal": "ac_gap",
+      "scope": "tasks",
+      "status": "candidate",
+      "features": [
+        "meio-a-meio"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C1 (tasks)"
+      ],
+      "created": "2026-11-29T14:48:28Z",
+      "last_seen": "2026-11-29T14:48:28Z"
+    },
+    {
+      "id": "L-007",
+      "key": "spec_precision_gap::specify what saving each preset does including the one that zeroes the other side",
+      "text": "Specify what saving each preset does, including the one that zeroes the other side.",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "meio-a-meio"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "LAN-05 (spec)"
+      ],
+      "created": "2026-11-29T14:48:28Z",
+      "last_seen": "2026-11-29T14:48:28Z"
+    }
+  ]
+}
